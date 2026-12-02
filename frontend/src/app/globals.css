@@ -338,6 +338,8 @@ svg { flex-shrink: 0; }
 .admin-panel { padding: clamp(16px, 3vw, 29px); }
 .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 13px; }
 .panel-header h2 { font-size: 20px; line-height: 1.35; font-weight: 800; }
+.admin-link-form { max-width: 710px; margin-bottom: 16px; }
+.admin-link-form .form-panel { background: var(--page); box-shadow: none; }
 .admin-filters { margin: 9px 0 16px; }
 .panel-feedback { display: grid; gap: 8px; justify-items: center; min-height: 85px; align-content: center; color: var(--muted); text-align: center; }
 .admin-list { display: grid; }

@@ -1,6 +1,6 @@
 package blog.furina.links.modules.application;
 
-import blog.furina.links.protocol.FFLink;
+import blog.furina.links.modules.link.LinkSubmission;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +20,7 @@ public class ApplicationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Receipt submit(@Valid @RequestBody FFLink request) {
+    public Receipt submit(@Valid @RequestBody LinkSubmission request) {
         return new Receipt(applications.submit(request), ApplicationStatus.PENDING);
     }
 

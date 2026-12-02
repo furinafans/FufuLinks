@@ -58,7 +58,7 @@ export function Dashboard() {
       {message && <p className="message success-message" role="status">{message}</p>}
       {panel === "applications" && <ApplicationsPanel categories={categories.data} categoriesError={categories.error}
         notify={setMessage} onExpired={onExpired} />}
-      {panel === "published" && <PublishedPanel notify={setMessage} onExpired={onExpired} />}
+      {panel === "published" && <PublishedPanel categories={categories.data} notify={setMessage} onExpired={onExpired} />}
       {panel === "categories" && <CategoriesPanel categories={categories.data} resourceError={categories.error}
         onUpdate={() => setCategoryRevision((value) => value + 1)} notify={setMessage} onExpired={onExpired} />}
     </div>

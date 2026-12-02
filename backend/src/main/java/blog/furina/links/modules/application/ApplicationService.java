@@ -3,10 +3,10 @@ package blog.furina.links.modules.application;
 import blog.furina.links.common.ApiException;
 import blog.furina.links.common.HttpUrls;
 import blog.furina.links.common.Page;
-import blog.furina.links.modules.category.Category;
 import blog.furina.links.modules.category.CategoryMapper;
+import blog.furina.links.modules.category.CategoryService;
 import blog.furina.links.modules.link.LinkMapper;
-import blog.furina.links.protocol.FFLink;
+import blog.furina.links.modules.link.LinkSubmission;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,19 +20,23 @@ public class ApplicationService {
     private final ApplicationMapper applications;
     private final LinkMapper links;
     private final CategoryMapper categories;
+    private final CategoryService categoryService;
 
-    public ApplicationService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories) {
+    public ApplicationService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories,
+                              CategoryService categoryService) {
         this.applications = applications;
         this.links = links;
         this.categories = categories;
+        this.categoryService = categoryService;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public long submit(FFLink request) {
-        String url = HttpUrls.validate(request.siteurl(), "siteurl");
+    public long submit(LinkSubmission request) {
+        var link = request.link();
+        String url = HttpUrls.validate(link.siteurl(), "siteurl");
         byte[] fingerprint = HttpUrls.fingerprint(url);
-        var application = new LinkApplication(request.title().strip(), url, fingerprint,
-                HttpUrls.validate(request.imgurl(), "imgurl"), request.desc().strip());
+        var application = new LinkApplication(link.title().strip(), url, fingerprint,
+                HttpUrls.validate(link.imgurl(), "imgurl"), link.desc().strip(), request.email());
 
         // 先占用待审唯一键，再检查正式库，覆盖提交与审核同时发生的情况。
         applications.insert(application);
@@ -40,8 +44,8 @@ public class ApplicationService {
             throw new ApiException(HttpStatus.CONFLICT, "该网址已登记在友链库中");
         }
         // 标签关联与申请同事务写入，任一标签无效时整份申请回滚。
-        for (String code : request.tags().stream().distinct().toList()) {
-            categories.request(application.getId(), resolveCategory(code));
+        for (long categoryId : categoryService.resolveCodes(link.tags())) {
+            categories.request(application.getId(), categoryId);
         }
         return application.getId();
     }
@@ -60,17 +64,6 @@ public class ApplicationService {
                 new ApplicationSummary(row.id(), row.name(), row.url(), row.avatarUrl(), row.description(),
                         row.status(), row.linkId(), row.submittedAt(), row.reviewNote(), row.reviewedAt(),
                         tags.getOrDefault(row.id(), List.of()))).toList(), page.nextCursor());
-    }
-
-    private long resolveCategory(String code) {
-        if (code.length() > 48 || !code.matches(Category.SLUG_PATTERN)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "标签编码无效");
-        }
-        var category = categories.findBySlug(code);
-        if (category == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "标签不存在：" + code);
-        }
-        return category.id();
     }
 
     public record ApplicationSummary(long id, String name, String url, String avatarUrl, String description,

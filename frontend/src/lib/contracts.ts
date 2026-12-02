@@ -11,6 +11,9 @@ export type FFLink = {
   tags?: string[];
 };
 
+// 申请及手动新增的请求允许附带联系邮箱，分发仍使用 FFLink。
+export type LinkSubmission = FFLink & { email?: string };
+
 export type AdminPublishedLink = {
   id: number;
   name: string;

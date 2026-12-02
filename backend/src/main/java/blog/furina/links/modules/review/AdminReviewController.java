@@ -7,6 +7,8 @@ import blog.furina.links.modules.application.ApplicationStatus;
 import blog.furina.links.modules.category.Category;
 import blog.furina.links.modules.distribution.DistributionService;
 import blog.furina.links.modules.link.LinkMapper;
+import blog.furina.links.modules.link.LinkPublicationService;
+import blog.furina.links.modules.link.LinkSubmission;
 import cn.dev33.satoken.stp.StpUtil;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -33,13 +35,15 @@ public class AdminReviewController {
     private final LinkMapper links;
     private final ReviewService reviews;
     private final DistributionService distribution;
+    private final LinkPublicationService publication;
 
     public AdminReviewController(ApplicationService applications, LinkMapper links, ReviewService reviews,
-                                 DistributionService distribution) {
+                                 DistributionService distribution, LinkPublicationService publication) {
         this.applications = applications;
         this.links = links;
         this.reviews = reviews;
         this.distribution = distribution;
+        this.publication = publication;
     }
 
     @GetMapping("/applications")
@@ -66,6 +70,12 @@ public class AdminReviewController {
         return distribution.listForAdmin(cursor, limit);
     }
 
+    @PostMapping("/links")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CreatedLink create(@Valid @RequestBody LinkSubmission request) {
+        return new CreatedLink(publication.createManually(request, StpUtil.getLoginIdAsLong()));
+    }
+
     @PostMapping("/links/{id}/withdraw")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(@PathVariable @Positive long id) {
@@ -78,4 +88,6 @@ public class AdminReviewController {
             @NotNull ReviewService.Decision decision,
             @Size(max = 500) String note,
             @Size(max = 10) List<@NotNull @Size(max = 48) @Pattern(regexp = Category.SLUG_PATTERN) String> categories) {}
+
+    public record CreatedLink(long id) {}
 }

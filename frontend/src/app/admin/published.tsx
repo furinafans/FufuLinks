@@ -1,21 +1,45 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { LinkForm } from "@/components/link-form";
 import { api, ApiError } from "@/lib/browser-api";
-import { queryString, type AdminPublishedLink, type Page } from "@/lib/contracts";
+import { queryString, type AdminPublishedLink, type Category, type LinkSubmission, type Page } from "@/lib/contracts";
 import { PanelFeedback, PanelPagination, SiteUrl } from "./panel-utils";
 import { mutationError, useResource, type AdminActions } from "./use-resource";
 
-export function PublishedPanel({ notify, onExpired }: AdminActions) {
+export function PublishedPanel({ categories, notify, onExpired }: AdminActions & { categories?: Category[] }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
+  const [adding, setAdding] = useState(false);
   const { data, error } = useResource<Page<AdminPublishedLink>>(`admin/links${queryString({ cursor })}`, revision, onExpired);
   const reload = () => setRevision((value) => value + 1);
 
+  async function addLink(link: LinkSubmission) {
+    await api<{ id: number }>("admin/links", { method: "POST", data: link });
+    setAdding(false);
+    // 新友链按 ID 倒序出现在第一页。
+    setCursor(null);
+    reload();
+    notify(`「${link.title}」已发布。`);
+  }
+
   return (
     <section className="surface admin-panel" aria-labelledby="published-title">
-      <div className="panel-header"><h2 id="published-title">已发布友链</h2></div>
+      <div className="panel-header">
+        <h2 id="published-title">已发布友链</h2>
+        <button type="button" className="button button-primary button-small" disabled={adding}
+          aria-expanded={adding} aria-controls="add-link-form" onClick={() => setAdding(true)}>
+          <Plus size={16} aria-hidden />添加友链
+        </button>
+      </div>
+      <div id="add-link-form" className="admin-link-form" hidden={!adding}>
+        {adding && <LinkForm categories={categories ?? null} heading="添加友链"
+          description="提交后将立即发布到公开目录。" submitLabel="发布友链"
+          emailHint="选填，供管理员联系站长，仅保存在录入记录中。"
+          onSubmit={addLink} onCancel={() => setAdding(false)} formatError={(error) => mutationError(error, onExpired)} />}
+      </div>
       {!data || data.items.length === 0
         ? <PanelFeedback error={error} onRetry={reload} empty={data ? "暂无已发布友链" : undefined} />
         : (

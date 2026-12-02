@@ -8,6 +8,7 @@ const slug = "[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*";
 const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "GET", path: /^applications$/ },
   { method: "GET", path: /^links$/ },
+  { method: "POST", path: /^links$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/decision$/ },
   { method: "POST", path: /^categories$/ },
   { method: "PATCH", path: new RegExp(`^categories/${slug}$`) },

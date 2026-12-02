@@ -13,13 +13,15 @@ public class LinkApplication {
     private final byte[] urlHash;
     private final String avatarUrl;
     private final String description;
+    private final String email;
 
-    public LinkApplication(String name, String url, byte[] urlHash, String avatarUrl, String description) {
+    public LinkApplication(String name, String url, byte[] urlHash, String avatarUrl, String description, String email) {
         this.name = name;
         this.url = url;
         this.urlHash = urlHash;
         this.avatarUrl = avatarUrl;
         this.description = description;
+        this.email = email;
     }
 
     public Long getId() {

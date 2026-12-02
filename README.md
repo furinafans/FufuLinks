@@ -83,7 +83,9 @@ pnpm dev
 | GET | `/api/v1/links/{id}` | 读取已发布友链详情 |
 | GET | `/api/v1/categories` | 读取标签定义 |
 | GET | `/api/v1/stats` | 读取已发布友链数量 |
-| POST | `/api/v1/applications` | 提交申请并获得待审核回执 |
+| POST | `/api/v1/applications` | 提交申请并获得待审核回执，可选填联系邮箱 `email` |
+
+联系邮箱格式须有效，最多 254 个字符。空值按未填写保存，申请邮箱仅用于申请记录。
 
 ### 友链分发
 
@@ -100,11 +102,14 @@ pnpm dev
 | --- | --- | --- |
 | GET | `/api/v1/admin/applications` | 按 `status`、`limit` 和 `cursor` 查询申请，默认显示待审核 |
 | GET | `/api/v1/admin/links` | 按 `limit` 和 `cursor` 读取已发布友链及管理 ID |
+| POST | `/api/v1/admin/links` | 提交 FFLink 字段，可选填联系邮箱 `email`，直接发布并返回新友链 ID |
 | POST | `/api/v1/admin/applications/{id}/decision` | 提交 `APPROVE` 或 `REJECT`，可附审核备注，通过时可分配标签 |
 | POST | `/api/v1/admin/categories` | 用 `slug` 和 `name` 创建标签 |
 | PATCH | `/api/v1/admin/categories/{slug}` | 修改标签 `name` |
 | POST | `/api/v1/admin/links/{id}/withdraw` | 下架已发布友链 |
 | POST | `/api/v1/admin/logout` | 结束当前登录会话 |
+
+管理员手动录入的邮箱也校验格式和 254 字符上限，仅保存于新增操作记录。
 
 审核请求示例：
 

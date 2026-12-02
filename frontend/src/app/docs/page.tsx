@@ -59,7 +59,7 @@ export default function DocsPage() {
           <div><dt><code>GET /api/v1/links/{"{id}"}</code></dt><dd>按正整数 ID 查询一条已发布友链。找不到时返回 HTTP 404。</dd></div>
           <div><dt><code>GET /api/v1/categories</code></dt><dd>读取标签列表。每项包含 <code>code</code>（编码）和 <code>name</code>（名称）。</dd></div>
           <div><dt><code>GET /api/v1/stats</code></dt><dd>读取已发布友链总数，字段为 <code>publishedLinks</code>。</dd></div>
-          <div><dt><code>POST /api/v1/applications</code></dt><dd>提交 FFLink 对象。成功返回 HTTP 201 和含 <code>id</code>、<code>status: PENDING</code> 的回执。重复申请返回 HTTP 409。也可使用<Link href="/apply">申请表单</Link>。</dd></div>
+          <div><dt><code>POST /api/v1/applications</code></dt><dd>提交 FFLink 字段，可选填联系邮箱 <code>email</code>，最多 254 个字符。成功返回 HTTP 201 和含 <code>id</code>、<code>status: PENDING</code> 的回执。重复申请返回 HTTP 409。也可使用<Link href="/apply">申请表单</Link>。</dd></div>
         </dl>
       </section>
 

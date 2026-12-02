@@ -4,8 +4,9 @@ import blog.furina.links.common.ApiException;
 import blog.furina.links.modules.application.ApplicationMapper;
 import blog.furina.links.modules.application.ApplicationStatus;
 import blog.furina.links.modules.category.CategoryMapper;
+import blog.furina.links.modules.category.CategoryService;
 import blog.furina.links.modules.link.Link;
-import blog.furina.links.modules.link.LinkMapper;
+import blog.furina.links.modules.link.LinkPublicationService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,15 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReviewService {
     private final ApplicationMapper applications;
-    private final LinkMapper links;
+    private final LinkPublicationService publication;
     private final CategoryMapper categories;
+    private final CategoryService categoryService;
     private final ReviewMapper records;
 
-    public ReviewService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories,
-                         ReviewMapper records) {
+    public ReviewService(ApplicationMapper applications, LinkPublicationService publication, CategoryMapper categories,
+                         CategoryService categoryService, ReviewMapper records) {
         this.applications = applications;
-        this.links = links;
+        this.publication = publication;
         this.categories = categories;
+        this.categoryService = categoryService;
         this.records = records;
     }
 
@@ -51,23 +54,12 @@ public class ReviewService {
     private long publish(ApplicationMapper.ReviewCandidate application, List<String> categorySlugs) {
         var link = new Link(application.name(), application.url(), application.urlHash(),
                 application.avatarUrl(), application.description());
-        links.insert(link);
-
         // 审核未指定标签时沿用投稿选项。审核者可以传入空列表来清除标签。
-        if (categorySlugs == null) {
-            for (var tag : categories.listForApplications(List.of(application.id()))) {
-                categories.assign(link.getId(), tag.categoryId());
-            }
-            return link.getId();
-        }
-        for (String slug : categorySlugs.stream().distinct().toList()) {
-            var category = categories.findBySlug(slug);
-            if (category == null) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "分类不存在：" + slug);
-            }
-            categories.assign(link.getId(), category.id());
-        }
-        return link.getId();
+        var categoryIds = categorySlugs == null
+                ? categories.listForApplications(List.of(application.id())).stream()
+                        .map(CategoryMapper.ApplicationCategory::categoryId).toList()
+                : categoryService.resolveCodes(categorySlugs);
+        return publication.publish(link, categoryIds);
     }
 
     public enum Decision {

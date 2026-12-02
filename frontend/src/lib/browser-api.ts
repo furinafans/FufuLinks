@@ -8,7 +8,7 @@ type Problem = { detail?: unknown; errors?: { field: string; message: string }[]
 
 const fieldNames: Record<string, string> = {
   title: "名称", siteurl: "站点地址", imgurl: "头像地址", desc: "简介", tags: "标签",
-  name: "名称", slug: "标签标识",
+  name: "名称", slug: "标签标识", email: "联系邮箱",
 };
 
 export async function api<T>(

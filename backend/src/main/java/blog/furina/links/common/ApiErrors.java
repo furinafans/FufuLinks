@@ -3,6 +3,7 @@ package blog.furina.links.common;
 import cn.dev33.satoken.exception.NotLoginException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
+// 优先保留字段级校验信息，Spring Boot 的默认 ProblemDetail 只返回通用错误。
+@Order(-1)
 public class ApiErrors {
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApiException(ApiException exception) {
@@ -30,7 +33,8 @@ public class ApiErrors {
     ProblemDetail handleInvalidBody(MethodArgumentNotValidException exception) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "请求字段校验失败");
         problem.setProperty("errors", exception.getFieldErrors().stream()
-                .map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
+                // 提交请求内部复用 FFLink 的校验，响应字段名仍对应扁平的请求体。
+                .map(error -> new FieldError(error.getField().replaceFirst("^link\\.", ""), error.getDefaultMessage()))
                 .toList());
         return problem;
     }
