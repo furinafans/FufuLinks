@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/target/fufulinks.jar ./fufulinks.jar
 USER 10001:10001
-ENV FUFULINKS_BIND_ADDRESS=0.0.0.0
+# 后端镜像使用生产配置，匹配部署目录提供的数据库环境变量和 Secret。
+ENV FUFULINKS_BIND_ADDRESS=0.0.0.0 SPRING_PROFILES_ACTIVE=prod
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "fufulinks.jar"]

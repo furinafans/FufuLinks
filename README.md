@@ -26,9 +26,11 @@ FFLink 定义了独立于数据库与博客框架的友链格式。 [FFLink JSON
 
 需要 JDK 25、Maven 和正在运行的本机 MySQL。本机已用 MySQL 8.0.43 验证。服务默认监听 `127.0.0.1:8080`。
 
-1. 将 `.env.example` 复制为 `.env.local`，填入 MySQL 账号和密码。值从等号后开始按原样读取。
-2. 默认连接 `127.0.0.1:3306/fufulinks`。账号需要能创建该库，或能在先建好的库中执行 Flyway 迁移和读写。
+1. 将根目录的 `.env.example` 复制为 `.env.local`，填入 `FUFULINKS_LOCAL_DB_USERNAME` 和 `FUFULINKS_LOCAL_DB_PASSWORD`。已有本地文件可将数据库变量的 `FUFULINKS_DB_` 前缀改为 `FUFULINKS_LOCAL_DB_`。
+2. `local` profile 默认连接 `127.0.0.1:3306/fufulinks`，可通过 `FUFULINKS_LOCAL_DB_URL` 修改。账号需要能创建该库，或能在先建好的库中执行 Flyway 迁移和读写。
 3. 首次启动设置 `FUFULINKS_ADMIN_USERNAME` 和 `FUFULINKS_ADMIN_PASSWORD`。密码至少 12 个字符，UTF-8 编码后最多 72 字节。初始化后管理员密码以 BCrypt 哈希存入 MySQL，修改启动变量不会覆盖现有账号。
+
+在 TRAE 中用 Spring Boot Dashboard 启动 FufuLinks，或在「运行和调试」选择 `Spring Boot-FufuLinksApplication<fufulinks>`。启动项会读取根目录的 `.env.local` 并使用 `local` profile。也可在终端运行以下命令。
 
 ```powershell
 mvn -f backend/pom.xml package
@@ -48,10 +50,13 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+在 TRAE 中打开仓库根目录后，打开 `frontend/package.json`，从「NPM 脚本」运行其中的 `dev`。也可通过「运行任务」选择 `FufuLinks: 前端 dev`，任务会从 `frontend/` 启动 Next.js。工作区会在资源管理器和 NPM 脚本扫描中排除 `.next` 构建目录。容器使用其中的 `standalone/server.js` 启动生产服务。
+
 前端默认使用本机 `http://127.0.0.1:8080`。如果调整了后端端口，将 `frontend/.env.example` 复制为 `frontend/.env.local` 并修改 `FUFULINKS_API_URL`。
 
 - [友链目录](http://127.0.0.1:3000/) 可按标签浏览和分页。
 - [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
+- [FFLink API 文档](http://127.0.0.1:3000/docs) 提供 Firefly 接入、接口参数和分页示例。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
 - [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
 
@@ -61,7 +66,7 @@ pnpm dev
 
 `main` 分支的 GitHub Actions 构建前后端镜像并发布到 GHCR。两个镜像共用 `sha-<提交 SHA>` 标签，服务器可按同一版本更新。
 
-1. 将 `deploy/compose.yaml` 和 `deploy/.env.example` 放到服务器的 FufuLinks 部署目录。将 `.env.example` 复制为 `.env`，填写镜像标签、生产 JDBC 地址和账号。后端加入现有 `mysql_default` 网络，通过 TLS 连接生产 MySQL。
+1. 将 `deploy/compose.yaml` 和 `deploy/.env.example` 放到服务器的 FufuLinks 部署目录。将 `.env.example` 复制为 `.env`，填写镜像标签、生产 JDBC 地址和账号。后端镜像启用 `prod` profile，读取部署用的 `FUFULINKS_DB_*` 设置，通过现有 `mysql_default` 网络和 TLS 连接生产 MySQL。
 2. 在部署目录的 `secrets/` 下创建 `db_password` 和 `admin_password` 文件，分别提供数据库密码和初始管理员密码。两个文件应仅允许容器的后端用户（UID 10001）读取。数据库账号需要拥有 FufuLinks 库的迁移和读写权限。
 3. 在部署目录运行 `docker compose pull`，再运行 `docker compose up -d --wait`。后端和前端各有独立的容器健康检查。
 4. 为 `furina.blog` 和 `links.furina.blog` 准备覆盖两个域名的源站证书并放到 `deploy/nginx.conf` 指定的路径。将配置加入 Nginx，运行 `nginx -t` 后重载。两个域名经 Cloudflare 代理到 Nginx，SSL/TLS 模式使用完全（严格）。

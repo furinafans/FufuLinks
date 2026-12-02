@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-FufuLinksApplication<fufulinks>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "blog.furina.links.FufuLinksApplication",
+            "projectName": "fufulinks",
+            "args": "--spring.profiles.active=local",
+            "envFile": "${workspaceFolder}/.env.local"
+        }
+    ]
+}

@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/">友链目录</Link>
               <Link href="/snapshot">静态快照</Link>
               <Link href="/apply">提交申请</Link>
-              <a href="/api/public/links" target="_blank" rel="noreferrer">公开 API</a>
+              <Link href="/docs">API 文档</Link>
             </nav>
           </div>
         </footer>

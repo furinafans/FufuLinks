@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    # 本地变量与生产容器的 FUFULINKS_DB_* 隔离。
+    url: "${FUFULINKS_LOCAL_DB_URL:jdbc:mysql://127.0.0.1:3306/fufulinks?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&createDatabaseIfNotExist=true}"
+    username: ${FUFULINKS_LOCAL_DB_USERNAME:}
+    password: ${FUFULINKS_LOCAL_DB_PASSWORD:}

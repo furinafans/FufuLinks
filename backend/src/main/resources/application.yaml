@@ -1,10 +1,10 @@
 spring:
   application:
     name: FufuLinks
+  profiles:
+    # 直接从 IDE 或命令行运行时，默认使用本地数据库。
+    default: local
   datasource:
-    url: ${FUFULINKS_DB_URL}
-    username: ${FUFULINKS_DB_USERNAME}
-    password: ${FUFULINKS_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 8
       connection-timeout: 3000

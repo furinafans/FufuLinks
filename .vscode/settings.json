@@ -1,0 +1,7 @@
+{
+    "java.compile.nullAnalysis.mode": "automatic",
+    "npm.exclude": ["**/.next", "**/.next/**"],
+    "files.exclude": {
+        "**/.next": true
+    }
+}

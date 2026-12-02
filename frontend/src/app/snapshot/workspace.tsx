@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, Braces, Clipboard, Download, Globe, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Braces, Clipboard, Download, Globe, RefreshCw, Search } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { exportFireflyConfig } from "@/lib/firefly";
@@ -82,7 +83,8 @@ export function SnapshotWorkspace() {
   const lastPage = Math.max(0, Math.ceil(filtered.length / ROWS_PER_PAGE) - 1);
   const pageIndex = Math.min(page, lastPage);
   const rowStart = pageIndex * ROWS_PER_PAGE;
-  const config = useMemo(() => exportOpen ? exportFireflyConfig(selected) : "", [exportOpen, selected]);
+  // API 按 id 倒序返回，导出时反转以保留目录的原始收录顺序。
+  const config = useMemo(() => exportOpen ? exportFireflyConfig([...selected].reverse()) : "", [exportOpen, selected]);
 
   async function query() {
     if (request.current) return;
@@ -171,9 +173,9 @@ export function SnapshotWorkspace() {
           <div>
             <h2 id="dynamic-mode">动态订阅</h2>
             <p>博客通过 FFLink API 持续读取公共目录。</p>
-            <a className="back-link" href="/api/public/links" target="_blank" rel="noreferrer">
-              查看 FFLink API<ArrowUpRight size={15} aria-hidden />
-            </a>
+            <Link className="back-link" href="/docs">
+              <BookOpen size={15} aria-hidden />查看 FFLink API 文档
+            </Link>
           </div>
         </section>
         <section className="surface snapshot-mode" aria-labelledby="static-mode">

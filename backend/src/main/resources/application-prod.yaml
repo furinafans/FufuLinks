@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    # 地址与账号由部署环境注入，密码由 Compose 挂载的 Secret 提供。
+    url: ${FUFULINKS_DB_URL}
+    username: ${FUFULINKS_DB_USERNAME}
+    password: ${FUFULINKS_DB_PASSWORD:}

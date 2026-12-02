@@ -20,9 +20,18 @@ Get-Content -LiteralPath $configPath -Encoding UTF8 | ForEach-Object {
         $settings[$Matches[1]] = $Matches[2]
     }
 }
-if (-not $settings['FUFULINKS_DB_URL'] -or -not $settings['FUFULINKS_DB_USERNAME']) {
-    throw 'Set FUFULINKS_DB_URL and FUFULINKS_DB_USERNAME in .env.local.'
+# 兼容旧版本的 .env.local，仅从本地文件迁移旧键，不从进程环境读取生产配置。
+foreach ($field in 'URL', 'USERNAME', 'PASSWORD') {
+    $localKey = "FUFULINKS_LOCAL_DB_$field"
+    $legacyKey = "FUFULINKS_DB_$field"
+    if (-not $settings.ContainsKey($localKey) -and $settings.ContainsKey($legacyKey)) {
+        $settings[$localKey] = $settings[$legacyKey]
+    }
 }
+if (-not $settings['FUFULINKS_LOCAL_DB_USERNAME']) {
+    throw 'Set FUFULINKS_LOCAL_DB_USERNAME in .env.local.'
+}
+$settings['SPRING_PROFILES_ACTIVE'] = 'local'
 
 $previous = @{}
 try {
