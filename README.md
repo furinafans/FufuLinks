@@ -64,7 +64,7 @@ pnpm dev
 1. 将 `deploy/compose.yaml` 和 `deploy/.env.example` 放到服务器的 FufuLinks 部署目录。将 `.env.example` 复制为 `.env`，填写镜像标签、生产 JDBC 地址和账号。后端加入现有 `mysql_default` 网络，通过 TLS 连接生产 MySQL。
 2. 在部署目录的 `secrets/` 下创建 `db_password` 和 `admin_password` 文件，分别提供数据库密码和初始管理员密码。两个文件应仅允许容器的后端用户（UID 10001）读取。数据库账号需要拥有 FufuLinks 库的迁移和读写权限。
 3. 在部署目录运行 `docker compose pull`，再运行 `docker compose up -d --wait`。后端和前端各有独立的容器健康检查。
-4. 将 `deploy/nginx.conf` 加入 Nginx，运行 `nginx -t` 后重载。将 `furina.blog` 和 `links.furina.blog` 的 Cloudflare Tunnel 源站设为 `http://127.0.0.1:8081`，以原请求主机名匹配对应的 Nginx 站点。
+4. 为 `furina.blog` 和 `links.furina.blog` 准备覆盖两个域名的源站证书并放到 `deploy/nginx.conf` 指定的路径。将配置加入 Nginx，运行 `nginx -t` 后重载。两个域名经 Cloudflare 代理到 Nginx，SSL/TLS 模式使用完全（严格）。
 
 ## API
 
