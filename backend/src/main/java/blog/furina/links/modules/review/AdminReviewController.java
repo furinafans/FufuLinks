@@ -5,6 +5,7 @@ import blog.furina.links.common.Page;
 import blog.furina.links.modules.application.ApplicationMapper;
 import blog.furina.links.modules.application.ApplicationStatus;
 import blog.furina.links.modules.category.Category;
+import blog.furina.links.modules.distribution.DistributionService;
 import blog.furina.links.modules.link.LinkMapper;
 import cn.dev33.satoken.stp.StpUtil;
 import jakarta.validation.Valid;
@@ -31,11 +32,14 @@ public class AdminReviewController {
     private final ApplicationMapper applications;
     private final LinkMapper links;
     private final ReviewService reviews;
+    private final DistributionService distribution;
 
-    public AdminReviewController(ApplicationMapper applications, LinkMapper links, ReviewService reviews) {
+    public AdminReviewController(ApplicationMapper applications, LinkMapper links, ReviewService reviews,
+                                 DistributionService distribution) {
         this.applications = applications;
         this.links = links;
         this.reviews = reviews;
+        this.distribution = distribution;
     }
 
     @GetMapping("/applications")
@@ -49,11 +53,18 @@ public class AdminReviewController {
 
     @PostMapping("/applications/{id}/decision")
     public ReviewService.Result decide(@PathVariable @Positive long id, @Valid @RequestBody ReviewRequest request) {
-        var categorySlugs = request.categories() == null ? List.<String>of() : request.categories();
-        if (request.decision() == ReviewService.Decision.REJECT && !categorySlugs.isEmpty()) {
+        var categorySlugs = request.categories();
+        if (request.decision() == ReviewService.Decision.REJECT && categorySlugs != null && !categorySlugs.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "仅通过审核时可为友链分配分类");
         }
         return reviews.review(id, StpUtil.getLoginIdAsLong(), request.decision(), request.note(), categorySlugs);
+    }
+
+    @GetMapping("/links")
+    public Page<DistributionService.AdminLink> published(
+            @RequestParam(required = false) @Positive Long cursor,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
+        return distribution.listForAdmin(cursor, limit);
     }
 
     @PostMapping("/links/{id}/withdraw")

@@ -28,6 +28,12 @@ public final class HttpUrls {
         throw new ApiException(HttpStatus.BAD_REQUEST, field + " 必须是有效的 HTTP 或 HTTPS 地址");
     }
 
+    public static String withLowercaseScheme(String url) {
+        // V1 接收过大写协议名，分发时规范为 FFLink Schema 使用的小写形式。
+        int separator = url.indexOf(':');
+        return url.substring(0, separator).toLowerCase(Locale.ROOT) + url.substring(separator);
+    }
+
     public static byte[] fingerprint(String validatedUrl) {
         URI uri = URI.create(validatedUrl).normalize();
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);

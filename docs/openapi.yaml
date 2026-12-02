@@ -2,9 +2,12 @@ openapi: 3.1.0
 info:
   title: FufuLinks API
   version: 1.0.0
-  description: 公共友链读取和申请提交接口。
+  description: 基于 FFLink 的公共友链读取和申请提交接口。
 servers:
   - url: http://127.0.0.1:8080
+    description: 本机开发
+  - url: https://links.furina.blog
+    description: 约定的正式公共入口
 paths:
   /api/v1/links:
     get:
@@ -13,12 +16,12 @@ paths:
       parameters:
         - name: category
           in: query
-          description: 分类短名。
+          description: 按 FFLink 的 category 编码筛选。
           schema:
-            $ref: '#/components/schemas/CategorySlug'
+            $ref: '#/components/schemas/CategoryCode'
         - name: cursor
           in: query
-          description: 上一页返回的 nextCursor。
+          description: 上一页的 X-Next-Cursor 响应头值。
           schema:
             $ref: '#/components/schemas/Id'
         - name: limit
@@ -30,21 +33,19 @@ paths:
             default: 20
       responses:
         '200':
-          description: 友链 ID 倒序排列。
+          description: 按友链 ID 倒序分发 FFLink 数组。空页返回空数组。
+          headers:
+            X-Next-Cursor:
+              description: 下一页的游标。到达最后一页时省略此响应头。
+              schema:
+                type: string
+                pattern: '^[1-9][0-9]*$'
           content:
             application/json:
               schema:
-                type: object
-                required: [items, nextCursor]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Link'
-                  nextCursor:
-                    type: [integer, 'null']
-                    format: int64
-                    description: 传给下一页的游标，null 表示遍历结束。
+                type: array
+                items:
+                  $ref: '#/components/schemas/FFLink'
         '400':
           $ref: '#/components/responses/BadRequest'
   /api/v1/links/{id}:
@@ -59,11 +60,11 @@ paths:
             $ref: '#/components/schemas/Id'
       responses:
         '200':
-          description: 已发布友链的详情。
+          description: 已发布友链的 FFLink 表示。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Link'
+                $ref: '#/components/schemas/FFLink'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -78,7 +79,7 @@ paths:
       summary: 读取分类
       responses:
         '200':
-          description: 分类按短名升序排列。
+          description: 分类按编码升序排列。
           content:
             application/json:
               schema:
@@ -106,17 +107,19 @@ paths:
     post:
       operationId: submitLinkApplication
       summary: 提交友链申请
+      description: 提交 FFLink 对象。分类可省略，提供时须为已登记编码。名称和简介须含非空白字符。
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Submission'
+              $ref: '#/components/schemas/FFLink'
             example:
               name: 独立博客
               url: https://blog.example.org/
-              avatarUrl: https://blog.example.org/avatar.png
+              avatar: https://blog.example.org/avatar.png
               description: 记录技术与生活。
+              category: technology
       responses:
         '201':
           description: 已保存并进入待审核队列。
@@ -151,51 +154,20 @@ components:
       type: integer
       format: int64
       minimum: 1
-    CategorySlug:
+    CategoryCode:
       type: string
       maxLength: 48
       pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
     Category:
       type: object
-      required: [slug, name]
+      required: [code, name]
       properties:
-        slug:
-          $ref: '#/components/schemas/CategorySlug'
+        code:
+          $ref: '#/components/schemas/CategoryCode'
         name:
           type: string
-    Submission:
-      type: object
-      required: [name, url, avatarUrl, description]
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-        url:
-          $ref: '#/components/schemas/HttpUrl'
-        avatarUrl:
-          $ref: '#/components/schemas/HttpUrl'
-        description:
-          type: string
-          minLength: 1
-          maxLength: 300
-    Link:
-      allOf:
-        - $ref: '#/components/schemas/Submission'
-        - type: object
-          required: [id, categories]
-          properties:
-            id:
-              $ref: '#/components/schemas/Id'
-            categories:
-              type: array
-              items:
-                $ref: '#/components/schemas/Category'
-    HttpUrl:
-      type: string
-      format: uri
-      pattern: '^[Hh][Tt][Tt][Pp][Ss]?://'
-      maxLength: 2048
+    FFLink:
+      $ref: '../schema/fflink.schema.json'
     Problem:
       type: object
       required: [status, detail]
