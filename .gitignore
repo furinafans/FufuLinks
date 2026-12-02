@@ -1,0 +1,4 @@
+/.env.local
+/backend/target/
+/.idea/
+*.iml

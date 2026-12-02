@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: FufuLinks
+  datasource:
+    url: ${FUFULINKS_DB_URL}
+    username: ${FUFULINKS_DB_USERNAME}
+    password: ${FUFULINKS_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 3000
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  address: ${FUFULINKS_BIND_ADDRESS:127.0.0.1}
+  port: ${FUFULINKS_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    arg-name-based-constructor-auto-mapping: true
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  is-read-cookie: false
+  is-read-body: false
+  is-share: false
+  timeout: 28800
+  is-print: false
+
+fufulinks:
+  admin:
+    username: ${FUFULINKS_ADMIN_USERNAME:admin}
+    password: ${FUFULINKS_ADMIN_PASSWORD:}
