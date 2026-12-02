@@ -57,6 +57,15 @@ pnpm dev
 
 运行 `pnpm build` 后，也可用 `pnpm start` 启动构建产物。Next.js 在服务端连接后端，管理员会话使用同站 HttpOnly Cookie。
 
+## 生产部署
+
+`main` 分支的 GitHub Actions 构建前后端镜像并发布到 GHCR。两个镜像共用 `sha-<提交 SHA>` 标签，服务器可按同一版本更新。
+
+1. 将 `deploy/compose.yaml` 和 `deploy/.env.example` 放到服务器的 FufuLinks 部署目录。将 `.env.example` 复制为 `.env`，填写镜像标签、生产 JDBC 地址和账号。后端加入现有 `mysql_default` 网络，通过 TLS 连接生产 MySQL。
+2. 在部署目录的 `secrets/` 下创建 `db_password` 和 `admin_password` 文件，分别提供数据库密码和初始管理员密码。两个文件应仅允许容器的后端用户（UID 10001）读取。数据库账号需要拥有 FufuLinks 库的迁移和读写权限。
+3. 在部署目录运行 `docker compose pull`，再运行 `docker compose up -d --wait`。后端和前端各有独立的容器健康检查。
+4. 将 `deploy/nginx.conf` 加入 Nginx，运行 `nginx -t` 后重载。将 `furina.blog` 和 `links.furina.blog` 的 Cloudflare Tunnel 源站设为 `http://127.0.0.1:8081`，以原请求主机名匹配对应的 Nginx 站点。
+
 ## API
 
 公开接口及投稿格式见 [OpenAPI 契约](docs/openapi.yaml)。`GET /api/v1/links` 的响应体是 `FFLink[]`，可以直接保存为 JSON。列表按友链 ID 倒序，`limit` 默认为 20、最大为 100。`category` 查询参数匹配 `tags` 中的任一标签编码。
