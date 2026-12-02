@@ -15,6 +15,7 @@ export function Header() {
         </Link>
         <nav className="site-nav" aria-label="主导航">
           <Link href="/" aria-current={path === "/" ? "page" : undefined}>友链目录</Link>
+          <Link href="/snapshot" aria-current={path === "/snapshot" ? "page" : undefined}>静态快照</Link>
           <Link href="/apply" aria-current={path === "/apply" ? "page" : undefined}>提交申请</Link>
         </nav>
         <Link href="/admin" className="staff-link" aria-current={path === "/admin" ? "page" : undefined}>

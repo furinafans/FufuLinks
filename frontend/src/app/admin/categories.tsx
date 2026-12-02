@@ -26,7 +26,7 @@ export function CategoriesPanel({ categories, resourceError, onUpdate, notify, o
     const key = category?.code ?? null;
     setFeedback(undefined);
     if (!name) {
-      setFeedback({ key, message: "请填写分类名称。" });
+      setFeedback({ key, message: "请填写标签名称。" });
       return;
     }
     setPending(true);
@@ -37,7 +37,7 @@ export function CategoriesPanel({ categories, resourceError, onUpdate, notify, o
       });
       formElement.reset();
       setEditing(null);
-      notify(category ? `分类已改名为「${name}」。` : `已添加分类「${name}」。`);
+      notify(category ? `标签已改名为「${name}」。` : `已添加标签「${name}」。`);
       onUpdate();
     } catch (error) {
       setFeedback({ key, message: mutationError(error, onExpired) });
@@ -48,24 +48,24 @@ export function CategoriesPanel({ categories, resourceError, onUpdate, notify, o
 
   return (
     <section className="surface admin-panel" aria-labelledby="categories-title">
-      <div className="panel-header"><h2 id="categories-title">分类管理</h2></div>
+      <div className="panel-header"><h2 id="categories-title">标签管理</h2></div>
       <form className="category-create" onSubmit={(event) => save(event)}>
         <div className="field">
-          <label htmlFor="category-name">分类名称</label>
+          <label htmlFor="category-name">标签名称</label>
           <input id="category-name" name="name" maxLength={80} placeholder="例：独立博客" required />
         </div>
         <div className="field">
-          <label htmlFor="category-slug">分类标识</label>
-          <input id="category-slug" name="slug" maxLength={48} pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            title="小写字母、数字和连字符" placeholder="independent-blog" required />
+          <label htmlFor="category-slug">标签标识</label>
+          <input id="category-slug" name="slug" maxLength={48} pattern="[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"
+            title="字母、数字和连字符，区分大小写" placeholder="Blog" required />
         </div>
         <button className="button button-primary" type="submit" disabled={pending}>
-          <Plus size={17} aria-hidden />添加分类
+          <Plus size={17} aria-hidden />添加标签
         </button>
       </form>
       {feedback?.key === null && <p className="message error-message" role="alert">{feedback.message}</p>}
       {!categories || categories.length === 0
-        ? <PanelFeedback error={resourceError} onRetry={onUpdate} empty={categories ? "暂无分类" : undefined} />
+        ? <PanelFeedback error={resourceError} onRetry={onUpdate} empty={categories ? "暂无标签" : undefined} />
         : (
           <ul className="category-list">
             {categories.map((category) => (
@@ -73,7 +73,7 @@ export function CategoriesPanel({ categories, resourceError, onUpdate, notify, o
                 {editing === category.code ? (
                   <form className="category-edit" onSubmit={(event) => save(event, category)}>
                     <div className="field">
-                      <label htmlFor={`category-${category.code}`}>修改分类名称</label>
+                      <label htmlFor={`category-${category.code}`}>修改标签名称</label>
                       <input id={`category-${category.code}`} name="name" defaultValue={category.name} maxLength={80} required />
                     </div>
                     {feedback?.key === category.code && <p className="message error-message" role="alert">{feedback.message}</p>}

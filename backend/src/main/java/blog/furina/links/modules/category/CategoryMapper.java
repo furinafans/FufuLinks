@@ -23,6 +23,20 @@ public interface CategoryMapper {
     @Insert("INSERT INTO link_category (link_id, category_id) VALUES (#{linkId}, #{categoryId})")
     void assign(long linkId, long categoryId);
 
+    @Insert("INSERT INTO link_application_category (application_id, category_id) VALUES (#{applicationId}, #{categoryId})")
+    void request(long applicationId, long categoryId);
+
+    @Select("""
+            <script>
+            SELECT ac.application_id, ac.category_id, c.slug
+            FROM link_application_category ac JOIN category c ON c.id = ac.category_id
+            WHERE ac.application_id IN
+            <foreach collection="applicationIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+            ORDER BY c.slug
+            </script>
+            """)
+    List<ApplicationCategory> listForApplications(List<Long> applicationIds);
+
     @Select("""
             <script>
             SELECT lc.link_id, c.slug, c.name
@@ -35,4 +49,6 @@ public interface CategoryMapper {
     List<LinkCategory> listForLinks(List<Long> linkIds);
 
     record LinkCategory(long linkId, String slug, String name) {}
+
+    record ApplicationCategory(long applicationId, long categoryId, String slug) {}
 }

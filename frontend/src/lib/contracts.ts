@@ -4,11 +4,11 @@ export type Category = {
 };
 
 export type FFLink = {
-  name: string;
-  url: string;
-  avatar: string;
-  description: string;
-  category?: string;
+  title: string;
+  imgurl: string;
+  desc: string;
+  siteurl: string;
+  tags?: string[];
 };
 
 export type AdminPublishedLink = {
@@ -40,7 +40,7 @@ export type Application = {
   submittedAt: string;
   reviewNote: string | null;
   reviewedAt: string | null;
-  requestedCategory: string | null;
+  requestedTags: string[];
 };
 
 export function pageCursor(value?: string | null): string | undefined {
@@ -63,4 +63,23 @@ export function getHttpUrl(value: string): URL | null {
   } catch {
     return null;
   }
+}
+
+const ffLinkFields = new Set(["title", "imgurl", "desc", "siteurl", "tags"]);
+
+export function readFFLinks(value: unknown): FFLink[] {
+  if (!Array.isArray(value) || !value.every(isFFLink)) throw new Error("无效的 FFLink 列表");
+  return value;
+}
+
+function isFFLink(value: unknown): value is FFLink {
+  if (!value || typeof value !== "object") return false;
+  const link = value as Record<string, unknown>;
+  return Object.keys(link).every((key) => ffLinkFields.has(key))
+    && typeof link.title === "string" && !!link.title.trim()
+    && typeof link.desc === "string" && !!link.desc.trim()
+    && typeof link.siteurl === "string" && /^https?:\/\//.test(link.siteurl) && !!getHttpUrl(link.siteurl)
+    && typeof link.imgurl === "string" && /^https?:\/\//.test(link.imgurl) && !!getHttpUrl(link.imgurl)
+    && (!Object.hasOwn(link, "tags") || (Array.isArray(link.tags)
+      && link.tags.every((tag) => typeof tag === "string" && !!tag.trim())));
 }

@@ -16,7 +16,7 @@ paths:
       parameters:
         - name: category
           in: query
-          description: 按 FFLink 的 category 编码筛选。
+          description: 按 FFLink tags 中的任一标签编码筛选，区分大小写。
           schema:
             $ref: '#/components/schemas/CategoryCode'
         - name: cursor
@@ -76,10 +76,10 @@ paths:
   /api/v1/categories:
     get:
       operationId: listCategories
-      summary: 读取分类
+      summary: 读取预设标签
       responses:
         '200':
-          description: 分类按编码升序排列。
+          description: 标签按编码升序排列。
           content:
             application/json:
               schema:
@@ -107,7 +107,7 @@ paths:
     post:
       operationId: submitLinkApplication
       summary: 提交友链申请
-      description: 提交 FFLink 对象。分类可省略，提供时须为已登记编码。名称和简介须含非空白字符。
+      description: 提交 FFLink 对象。标签可省略，提供时最多 10 个且须为已登记编码。名称和简介须含非空白字符。
       requestBody:
         required: true
         content:
@@ -115,11 +115,11 @@ paths:
             schema:
               $ref: '#/components/schemas/FFLink'
             example:
-              name: 独立博客
-              url: https://blog.example.org/
-              avatar: https://blog.example.org/avatar.png
-              description: 记录技术与生活。
-              category: technology
+              title: 独立博客
+              imgurl: https://blog.example.org/avatar.png
+              desc: 记录技术与生活。
+              siteurl: https://blog.example.org/
+              tags: [technology, lifestyle]
       responses:
         '201':
           description: 已保存并进入待审核队列。
@@ -157,7 +157,7 @@ components:
     CategoryCode:
       type: string
       maxLength: 48
-      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+      pattern: '^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$'
     Category:
       type: object
       required: [code, name]

@@ -3,29 +3,32 @@
   "title": "FFLink",
   "description": "FufuLinks Standard Friend Link Format",
   "type": "object",
-  "required": ["name", "url", "avatar", "description"],
+  "required": ["title", "imgurl", "desc", "siteurl"],
   "properties": {
-    "name": {
+    "title": {
       "type": "string",
       "minLength": 1
     },
-    "url": {
+    "imgurl": {
       "type": "string",
       "format": "uri",
       "pattern": "^https?://"
     },
-    "avatar": {
+    "desc": {
+      "type": "string",
+      "minLength": 1
+    },
+    "siteurl": {
       "type": "string",
       "format": "uri",
       "pattern": "^https?://"
     },
-    "description": {
-      "type": "string",
-      "minLength": 1
-    },
-    "category": {
-      "type": "string",
-      "minLength": 1
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     }
   },
   "additionalProperties": false

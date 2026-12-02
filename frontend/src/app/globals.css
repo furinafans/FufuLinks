@@ -435,3 +435,70 @@ svg { flex-shrink: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.tag-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
+.tag-picker legend { margin-bottom: 6px; color: var(--ink); font-size: 14px; font-weight: 750; }
+.tag-picker summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 45px; padding: 9px 12px; border: 1px solid #d6deeb; border-radius: 9px;
+  background: #fbfcfe; font-size: 14px; cursor: pointer; list-style: none;
+}
+.tag-picker summary::-webkit-details-marker { display: none; }
+.tag-picker details[open] summary svg { transform: rotate(180deg); }
+.tag-options { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 9px 3px 0; }
+.tag-options label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.tag-options input, .snapshot-list input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+
+.snapshot-heading { display: flex; gap: 15px; align-items: start; margin: 26px 0 24px; }
+.snapshot-heading h1 { font: 600 clamp(33px, 4.5vw, 56px)/1.25 var(--display); letter-spacing: -.055em; }
+.snapshot-heading p { color: var(--muted); margin-top: 6px; }
+.snapshot-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.snapshot-mode { display: flex; gap: 14px; align-items: start; padding: clamp(16px, 3vw, 24px); }
+.snapshot-mode .state-icon { width: 44px; height: 44px; flex: 0 0 44px; }
+.snapshot-mode h2 { font-size: 18px; line-height: 1.4; }
+.snapshot-mode p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+.snapshot-mode .button { white-space: normal; }
+.snapshot-notice { margin-top: 14px; }
+.snapshot-results { margin-top: 16px; padding: clamp(16px, 3vw, 26px); }
+.snapshot-results h2 { font-size: clamp(21px, 2.8vw, 29px); }
+.snapshot-results .section-head { align-items: center; }
+.snapshot-results .section-head p { font-size: 13px; }
+.snapshot-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 16px 0 11px; }
+.snapshot-search {
+  flex: 1 1 200px; min-width: 0;
+  display: flex; gap: 8px; align-items: center; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: #fbfcfe;
+}
+.snapshot-search:focus-within { outline: 2px solid #6c7aff; outline-offset: 1px; }
+.snapshot-search input { padding: 8px 0; min-height: 38px; width: 100%; border: 0; outline: 0; background: none; font-size: 13px; }
+.snapshot-list { padding: 0; margin: 0; list-style: none; }
+.snapshot-list > li {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 11px; align-items: start;
+  padding: 11px 0; border-top: 1px solid var(--line);
+}
+.snapshot-list input[type="checkbox"] { margin-top: 11px; }
+.snapshot-list .site-avatar { width: 39px; height: 39px; border-radius: 10px; }
+.snapshot-list .site-avatar svg { width: 18px; }
+.snapshot-item > a { display: inline-flex; gap: 4px; align-items: center; color: var(--blue-dark); font-weight: 800; overflow-wrap: anywhere; }
+.snapshot-item > a:hover { text-decoration: underline; }
+.snapshot-item > span, .snapshot-item > p { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.snapshot-item > span { font-size: 12px; }
+.snapshot-item > p { margin-top: 3px; font-size: 13px; }
+.snapshot-item .link-tags { margin-top: 5px; }
+.snapshot-page-count { align-self: center; color: var(--muted); font-size: 13px; }
+.snapshot-export { margin-top: 19px; border-top: 1px solid var(--line); padding-top: 16px; }
+.snapshot-export h3 { font-size: 18px; }
+.snapshot-export code { overflow-wrap: anywhere; }
+.snapshot-export textarea {
+  width: 100%; display: block; margin-top: 11px; padding: 12px; resize: vertical;
+  color: var(--ink); background: #f4f6fc; border: 1px solid var(--line); border-radius: 9px;
+  font: 13px/1.55 ui-monospace, Consolas, monospace;
+}
+.snapshot-copy-message { color: var(--positive); font-size: 13px; margin-top: 7px; }
+
+@media (max-width: 680px) {
+  .snapshot-heading { margin-top: 19px; }
+  .snapshot-modes { grid-template-columns: 1fr; gap: 10px; }
+  .snapshot-results .section-head { align-items: start; flex-wrap: wrap; }
+  .snapshot-toolbar { margin-top: 13px; }
+}

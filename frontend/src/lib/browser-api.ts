@@ -7,7 +7,8 @@ export class ApiError extends Error {
 type Problem = { detail?: unknown; errors?: { field: string; message: string }[] };
 
 const fieldNames: Record<string, string> = {
-  name: "名称", url: "站点地址", avatar: "头像地址", description: "简介", category: "分类", slug: "分类标识",
+  title: "名称", siteurl: "站点地址", imgurl: "头像地址", desc: "简介", tags: "标签",
+  name: "名称", slug: "标签标识",
 };
 
 export async function api<T>(

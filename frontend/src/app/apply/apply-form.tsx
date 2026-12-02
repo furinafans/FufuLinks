@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleCheck, Send } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleCheck, Send } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/browser-api";
@@ -11,24 +11,24 @@ export function ApplyForm({ categories }: { categories: Category[] | null }) {
   const [receipt, setReceipt] = useState<Receipt>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const category = String(form.get("category") ?? "");
     const input: FFLink = {
-      name: String(form.get("name") ?? "").trim(),
-      url: String(form.get("url") ?? "").trim(),
-      avatar: String(form.get("avatar") ?? "").trim(),
-      description: description.trim(),
-      ...(category ? { category } : {}),
+      title: String(form.get("title") ?? "").trim(),
+      siteurl: String(form.get("siteurl") ?? "").trim(),
+      imgurl: String(form.get("imgurl") ?? "").trim(),
+      desc: description.trim(),
+      ...(tags.length ? { tags } : {}),
     };
     setError("");
-    if (!input.name || !input.description) {
+    if (!input.title || !input.desc) {
       setError("请填写站点名称和简介。");
       return;
     }
-    if (!getHttpUrl(input.url) || !getHttpUrl(input.avatar)) {
+    if (!getHttpUrl(input.siteurl) || !getHttpUrl(input.imgurl)) {
       setError("站点地址和头像地址需要以 http:// 或 https:// 开头。");
       return;
     }
@@ -52,6 +52,7 @@ export function ApplyForm({ categories }: { categories: Category[] | null }) {
           <Link href="/" className="button button-primary">回到目录<ArrowRight size={16} aria-hidden /></Link>
           <button className="button button-secondary" type="button" onClick={() => {
             setDescription("");
+            setTags([]);
             setReceipt(undefined);
           }}>再提交一个</button>
         </div>
@@ -66,27 +67,36 @@ export function ApplyForm({ categories }: { categories: Category[] | null }) {
         <p>以下信息将在友链通过审核后对外公开。</p>
       </div>
       <div className="field">
-        <label htmlFor="name">站点名称</label>
-        <input id="name" name="name" required maxLength={100} placeholder="例：蓝屿札记" />
+        <label htmlFor="title">站点名称</label>
+        <input id="title" name="title" required maxLength={100} placeholder="例：蓝屿札记" />
       </div>
       <div className="field">
-        <label htmlFor="url">站点地址</label>
-        <input id="url" name="url" required type="url" maxLength={2048} placeholder="https://blog.example.org/" />
+        <label htmlFor="siteurl">站点地址</label>
+        <input id="siteurl" name="siteurl" required type="url" maxLength={2048} placeholder="https://blog.example.org/" />
       </div>
       <div className="field">
-        <label htmlFor="avatar">头像地址</label>
-        <input id="avatar" name="avatar" required type="url" maxLength={2048} placeholder="https://blog.example.org/avatar.png" />
+        <label htmlFor="imgurl">头像地址</label>
+        <input id="imgurl" name="imgurl" required type="url" maxLength={2048} placeholder="https://blog.example.org/avatar.png" />
       </div>
+      <fieldset className="tag-picker">
+        <legend>标签 <span className="optional">可选，最多 10 个</span></legend>
+        {categories?.length ? <details>
+          <summary>{tags.length ? `已选择 ${tags.length} 个标签` : "选择标签"}<ChevronDown size={16} aria-hidden /></summary>
+          <div className="tag-options">
+            {categories.map(({ code, name }) => {
+              const checked = tags.includes(code);
+              return <label key={code}>
+                <input type="checkbox" checked={checked} disabled={!checked && tags.length >= 10}
+                  onChange={() => setTags((current) => checked ? current.filter((tag) => tag !== code) : [...current, code])} />
+                {name}
+              </label>;
+            })}
+          </div>
+        </details> : <p className="optional">{categories ? "暂无可选标签" : "暂时无法加载标签"}</p>}
+      </fieldset>
       <div className="field">
-        <label htmlFor="category">分类 <span className="optional">可选</span></label>
-        <select id="category" name="category" defaultValue="" disabled={categories === null}>
-          <option value="">{categories ? "暂不选择分类" : "暂时无法加载分类"}</option>
-          {categories?.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-        </select>
-      </div>
-      <div className="field">
-        <div className="label-row"><label htmlFor="description">站点简介</label><span>{description.length} / 300</span></div>
-        <textarea id="description" name="description" required maxLength={300} rows={4}
+        <div className="label-row"><label htmlFor="desc">站点简介</label><span>{description.length} / 300</span></div>
+        <textarea id="desc" name="desc" required maxLength={300} rows={4}
           placeholder="用一两句话介绍你的小站" value={description}
           onChange={(event) => setDescription(event.target.value)} />
       </div>

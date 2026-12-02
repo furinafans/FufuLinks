@@ -4,7 +4,7 @@ import { ADMIN_COOKIE, backendFetch } from "@/lib/backend";
 type Context = { params: Promise<{ route: string[] }> };
 
 const noStore = { "Cache-Control": "no-store" };
-const slug = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const slug = "[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*";
 const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "GET", path: /^applications$/ },
   { method: "GET", path: /^links$/ },
@@ -18,10 +18,14 @@ function problem(status: number, detail: string) {
   return NextResponse.json({ status, detail }, { status, headers: noStore });
 }
 
-function forward(response: Response) {
+function forward(response: Response, publicRead = false) {
   const headers = new Headers({ ...noStore, "Content-Type": response.headers.get("content-type") ?? "application/json" });
   const cursor = response.headers.get("X-Next-Cursor");
   if (cursor) headers.set("X-Next-Cursor", cursor);
+  if (publicRead) {
+    headers.set("Access-Control-Allow-Origin", "*");
+    headers.set("Access-Control-Expose-Headers", "X-Next-Cursor");
+  }
   return new NextResponse(response.body, {
     status: response.status,
     headers,
@@ -44,7 +48,7 @@ async function handler(request: NextRequest, context: Context) {
   try {
     const search = request.nextUrl.search;
     if (scope === "public" && method === "GET" && ["links", "categories"].includes(path)) {
-      return forward(await backendFetch(`/${path}${search}`));
+      return forward(await backendFetch(`/${path}${search}`), true);
     }
     if (scope === "public" && method === "POST" && path === "applications") {
       return forward(await backendFetch("/applications", { method, body: await request.text() }));

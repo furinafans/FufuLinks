@@ -53,10 +53,10 @@ public class ReviewService {
                 application.avatarUrl(), application.description());
         links.insert(link);
 
-        // 审核未指定分类时沿用投稿选项。审核者可以传入空列表来清除分类。
+        // 审核未指定标签时沿用投稿选项。审核者可以传入空列表来清除标签。
         if (categorySlugs == null) {
-            if (application.requestedCategoryId() != null) {
-                categories.assign(link.getId(), application.requestedCategoryId());
+            for (var tag : categories.listForApplications(List.of(application.id()))) {
+                categories.assign(link.getId(), tag.categoryId());
             }
             return link.getId();
         }

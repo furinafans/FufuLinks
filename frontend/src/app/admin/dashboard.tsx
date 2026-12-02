@@ -13,7 +13,7 @@ import { mutationError, useResource } from "./use-resource";
 const panels = [
   { id: "applications", label: "友链申请", icon: ClipboardList },
   { id: "published", label: "已发布友链", icon: Globe },
-  { id: "categories", label: "分类管理", icon: Tag },
+  { id: "categories", label: "标签管理", icon: Tag },
 ] as const;
 
 export function Dashboard() {
@@ -41,7 +41,7 @@ export function Dashboard() {
   return (
     <div className="wrap admin-page">
       <div className="section-head admin-head">
-        <div><h1>管理台</h1><p>审核申请、维护分类和管理已发布的友链。</p></div>
+        <div><h1>管理台</h1><p>审核申请、维护标签和管理已发布的友链。</p></div>
         <button className="button button-secondary button-small" onClick={logout} disabled={loggingOut} type="button">
           <LogOut size={16} aria-hidden />{loggingOut ? "正在退出…" : "退出登录"}
         </button>

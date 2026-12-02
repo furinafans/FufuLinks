@@ -2,24 +2,24 @@ import { ArrowUpRight } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { getHttpUrl, type FFLink } from "@/lib/contracts";
 
-export function LinkCard({ item, categoryName }: { item: FFLink; categoryName?: string }) {
-  const url = getHttpUrl(item.url);
+export function LinkCard({ item, labels }: { item: FFLink; labels: ReadonlyMap<string, string> }) {
+  const url = getHttpUrl(item.siteurl);
   return (
     <article className="link-card">
-      <Avatar key={item.avatar} src={item.avatar} />
+      <Avatar key={item.imgurl} src={item.imgurl} />
       <div className="link-card-content">
-        <h3>{item.name}</h3>
+        <h3>{item.title}</h3>
         {url && <span className="site-domain">{url.hostname}</span>}
-        <p>{item.description}</p>
-        {categoryName && (
-          <ul className="link-tags" aria-label="站点分类">
-            <li>{categoryName}</li>
+        <p>{item.desc}</p>
+        {!!item.tags?.length && (
+          <ul className="link-tags" aria-label="站点标签">
+            {item.tags.map((tag) => <li key={tag}>{labels.get(tag) ?? tag}</li>)}
           </ul>
         )}
       </div>
       {url && (
         <a className="card-visit" href={url.href} target="_blank" rel="noopener noreferrer"
-          aria-label={`访问 ${item.name}（新标签页）`}>
+          aria-label={`访问 ${item.title}（新标签页）`}>
           <span>访问站点</span><ArrowUpRight size={19} aria-hidden />
         </a>
       )}

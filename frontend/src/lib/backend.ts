@@ -1,5 +1,5 @@
 import "server-only";
-import { pageCursor, type FFLink } from "@/lib/contracts";
+import { pageCursor, readFFLinks } from "@/lib/contracts";
 
 export const ADMIN_COOKIE = "fufulinks_admin";
 
@@ -31,7 +31,6 @@ export async function directoryPage(search: string) {
   const response = await backendFetch(`/links${search}`);
   if (!response.ok) throw new Error(`FufuLinks API returned ${response.status}`);
   // 分页信息保留在响应头，页面数据直接使用协议数组。
-  const items = (await response.json()) as FFLink[];
-  if (!Array.isArray(items)) throw new Error("FufuLinks API did not return an FFLink array");
+  const items = readFFLinks(await response.json());
   return { items, nextCursor: pageCursor(response.headers.get("X-Next-Cursor")) };
 }

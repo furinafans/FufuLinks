@@ -8,15 +8,15 @@ FFLink（Firefly Links）是一种与数据库和博客框架独立的友链格�
 
 ```json
 {
-  "name": "Furinafans",
-  "url": "https://furinafans.com",
-  "avatar": "https://furinafans.com/avatar.png",
-  "description": "技术与二次元的交汇之地",
-  "category": "technology"
+  "title": "Furinafans",
+  "imgurl": "https://furinafans.com/avatar.png",
+  "desc": "技术与二次元的交汇之地",
+  "siteurl": "https://furinafans.com",
+  "tags": ["technology", "acg"]
 }
 ```
 
-`category` 可以省略。FufuLinks 实例通过 `GET /api/v1/categories` 提供可选分类，格式为 `[{ "code": "technology", "name": "技术" }]`。投稿和分发共用 FFLink。投稿时后端会进一步校验网址、空白字符串和分类编码。
+`tags` 可以省略。FufuLinks 实例通过 `GET /api/v1/categories` 提供可选标签，格式为 `[{ "code": "technology", "name": "技术" }]`。投稿时后端校验网址、空白字符串和标签编码。标签编码区分大小写，由管理员维护。
 
 ## 本机启动
 
@@ -46,25 +46,33 @@ pnpm dev
 
 前端默认使用本机 `http://127.0.0.1:8080`。如果调整了后端端口，将 `frontend/.env.example` 复制为 `frontend/.env.local` 并修改 `FUFULINKS_API_URL`。
 
-- [友链目录](http://127.0.0.1:3000/) 可按分类浏览和分页。
+- [友链目录](http://127.0.0.1:3000/) 可按标签浏览和分页。
+- [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
-- [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护分类、下架友链。
+- [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
 
 运行 `pnpm build` 后，也可用 `pnpm start` 启动构建产物。Next.js 在服务端连接后端，管理员会话使用同站 HttpOnly Cookie。
 
 ## API
 
-公开接口及投稿格式见 [OpenAPI 契约](docs/openapi.yaml)。`GET /api/v1/links` 的响应体是 `FFLink[]`，可以直接保存为 JSON。列表按友链 ID 倒序，`limit` 默认为 20、最大为 100。可用 `category` 按公开分类编码筛选。
+公开接口及投稿格式见 [OpenAPI 契约](docs/openapi.yaml)。`GET /api/v1/links` 的响应体是 `FFLink[]`，可以直接保存为 JSON。列表按友链 ID 倒序，`limit` 默认为 20、最大为 100。`category` 查询参数匹配 `tags` 中的任一标签编码。
 
-还有下一页时，响应带有 `X-Next-Cursor`，将该值放入下次请求的 `cursor` 并沿用原筛选条件。最后一页省略该响应头。内部存在多个分类的友链会公开编码排序后的第一项，公开筛选也使用这一项。
+还有下一页时，响应带有 `X-Next-Cursor`，将该值放入下次请求的 `cursor` 并沿用原筛选条件。最后一页省略该响应头。
 
 | 方法 | 路径 | 行为 |
 | --- | --- | --- |
 | GET | `/api/v1/links` | 分页读取已发布友链 |
 | GET | `/api/v1/links/{id}` | 读取已发布友链详情 |
-| GET | `/api/v1/categories` | 读取分类定义 |
+| GET | `/api/v1/categories` | 读取标签定义 |
 | GET | `/api/v1/stats` | 读取已发布友链数量 |
 | POST | `/api/v1/applications` | 提交申请并获得待审核回执 |
+
+### 友链分发
+
+- **动态订阅**通过公开 API 读取当前已发布的 FFLink。获取完整目录时按 `X-Next-Cursor` 翻页。
+- **静态快照**在网页点击「查询全部友链」后读取所有分页，同一浏览器每 30 秒可发起一次完整查询。成功的结果存于浏览器的 IndexedDB，分页失败时保留上次结果。勾选要保留的站点，再导出并复制配置即可。
+
+静态快照在浏览器里生成 Firefly 的 `friendsConfig` 声明。导出保留 FFLink 字段，缺省的 `tags` 使用空数组，并补上 `weight: 0` 与 `enabled: true`。复制后替换 Firefly 的 `src/config/friendsConfig.ts` 中对应的声明。
 
 ### 管理接口
 
@@ -74,9 +82,9 @@ pnpm dev
 | --- | --- | --- |
 | GET | `/api/v1/admin/applications` | 按 `status`、`limit` 和 `cursor` 查询申请，默认显示待审核 |
 | GET | `/api/v1/admin/links` | 按 `limit` 和 `cursor` 读取已发布友链及管理 ID |
-| POST | `/api/v1/admin/applications/{id}/decision` | 提交 `APPROVE` 或 `REJECT`，可附审核备注，通过时可分配分类 |
-| POST | `/api/v1/admin/categories` | 用 `slug` 和 `name` 创建分类 |
-| PATCH | `/api/v1/admin/categories/{slug}` | 修改分类 `name` |
+| POST | `/api/v1/admin/applications/{id}/decision` | 提交 `APPROVE` 或 `REJECT`，可附审核备注，通过时可分配标签 |
+| POST | `/api/v1/admin/categories` | 用 `slug` 和 `name` 创建标签 |
+| PATCH | `/api/v1/admin/categories/{slug}` | 修改标签 `name` |
 | POST | `/api/v1/admin/links/{id}/withdraw` | 下架已发布友链 |
 | POST | `/api/v1/admin/logout` | 结束当前登录会话 |
 
@@ -90,4 +98,4 @@ pnpm dev
 }
 ```
 
-审核通过时，未指定 `categories` 会沿用申请中选择的分类。显式提供空数组会按无分类发布。申请状态、正式友链、分类关联与审核记录在同一事务提交。审核失败可以修正请求后重试，已处理的申请会返回 `409`。
+审核通过时，未指定 `categories` 会沿用申请中选择的标签。显式提供空数组会按无标签发布。申请状态、正式友链、标签关联与审核记录在同一事务提交。审核失败可以修正请求后重试，已处理的申请会返回 `409`。

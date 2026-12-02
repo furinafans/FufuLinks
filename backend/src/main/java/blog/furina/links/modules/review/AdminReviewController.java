@@ -2,7 +2,7 @@ package blog.furina.links.modules.review;
 
 import blog.furina.links.common.ApiException;
 import blog.furina.links.common.Page;
-import blog.furina.links.modules.application.ApplicationMapper;
+import blog.furina.links.modules.application.ApplicationService;
 import blog.furina.links.modules.application.ApplicationStatus;
 import blog.furina.links.modules.category.Category;
 import blog.furina.links.modules.distribution.DistributionService;
@@ -29,12 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminReviewController {
-    private final ApplicationMapper applications;
+    private final ApplicationService applications;
     private final LinkMapper links;
     private final ReviewService reviews;
     private final DistributionService distribution;
 
-    public AdminReviewController(ApplicationMapper applications, LinkMapper links, ReviewService reviews,
+    public AdminReviewController(ApplicationService applications, LinkMapper links, ReviewService reviews,
                                  DistributionService distribution) {
         this.applications = applications;
         this.links = links;
@@ -43,12 +43,11 @@ public class AdminReviewController {
     }
 
     @GetMapping("/applications")
-    public Page<ApplicationMapper.ApplicationSummary> list(
+    public Page<ApplicationService.ApplicationSummary> list(
             @RequestParam(defaultValue = "PENDING") ApplicationStatus status,
             @RequestParam(required = false) @Positive Long cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return Page.from(applications.listByStatus(status, cursor, limit + 1),
-                limit, ApplicationMapper.ApplicationSummary::id);
+        return applications.listForReview(status, cursor, limit);
     }
 
     @PostMapping("/applications/{id}/decision")

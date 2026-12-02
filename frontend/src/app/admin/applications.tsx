@@ -57,9 +57,8 @@ export function ApplicationsPanel({ categories, categoriesError, notify, onExpir
                   <SiteUrl value={item.url} />
                   <p>{item.description}</p>
                   <span className="admin-meta">申请 #{item.id} · {formatDate(item.submittedAt)}</span>
-                  {item.requestedCategory && <p>申请分类：{
-                    categories?.find(({ code }) => code === item.requestedCategory)?.name ?? item.requestedCategory
-                  }</p>}
+                  {item.requestedTags.length > 0 && <p>申请标签：{item.requestedTags.map((tag) =>
+                    categories?.find(({ code }) => code === tag)?.name ?? tag).join("、")}</p>}
                   {item.status === "PENDING"
                     ? <ReviewForm item={item} categories={categories} categoriesError={categoriesError} onExpired={onExpired}
                       onDone={(message) => { notify(message); reload(); }} />
@@ -92,9 +91,11 @@ function ReviewForm({ item, categories, categoriesError, onExpired, onDone }: {
     if (!(submitter instanceof HTMLButtonElement)) return;
     const decision = submitter.value;
     const form = new FormData(event.currentTarget);
-    const category = form.get("category");
-    const selected = decision === "APPROVE" && typeof category === "string"
-      ? (category ? [category] : []) : undefined;
+    const selected = decision === "APPROVE" && categories?.length ? form.getAll("tags") : undefined;
+    if (selected && selected.length > 10) {
+      setError("最多可以分配 10 个标签。");
+      return;
+    }
     setPending(true);
     setError("");
     try {
@@ -124,11 +125,10 @@ function ReviewForm({ item, categories, categoriesError, onExpired, onDone }: {
         </div>
         {categories && categories.length > 0 && (
           <fieldset className="review-categories">
-            <legend>发布分类 <span className="optional">可选</span></legend>
-            <label><input type="radio" name="category" value="" defaultChecked={!item.requestedCategory} />无分类</label>
+            <legend>发布标签 <span className="optional">可选</span></legend>
             {categories.map((category) => <label key={category.code}>
-              <input type="radio" name="category" value={category.code}
-                defaultChecked={category.code === item.requestedCategory} />{category.name}
+              <input type="checkbox" name="tags" value={category.code}
+                defaultChecked={item.requestedTags.includes(category.code)} />{category.name}
             </label>)}
           </fieldset>
         )}

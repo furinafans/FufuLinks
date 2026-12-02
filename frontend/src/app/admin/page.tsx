@@ -17,7 +17,7 @@ export default async function AdminPage() {
         <span className="intro-icon"><ShieldCheck size={26} aria-hidden /></span>
         <div className="form-heading">
           <h1>管理员登录</h1>
-          <p>登录后审核友链申请、维护分类和管理已发布的站点。</p>
+          <p>登录后审核友链申请、维护标签和管理已发布的站点。</p>
         </div>
         <AdminLogin />
       </div>

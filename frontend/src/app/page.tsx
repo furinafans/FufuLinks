@@ -10,7 +10,7 @@ type Search = { category?: string | string[]; cursor?: string | string[] };
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Search> }) {
   const search = await searchParams;
   const category = typeof search.category === "string" && search.category.length <= 48
-    && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(search.category) ? search.category : undefined;
+    && /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(search.category) ? search.category : undefined;
   const cursor = pageCursor(typeof search.cursor === "string" ? search.cursor : undefined);
 
   const [directory, categories, stats] = await Promise.allSettled([
@@ -46,13 +46,13 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         <div className="section-head">
           <div>
             <h2 id="directory-title">友链目录</h2>
-            <p>{categoryName ? `正在查看「${categoryName}」分类` : "按分类发现独立站点"}</p>
+            <p>{categoryName ? `正在查看「${categoryName}」标签` : "按标签发现独立站点"}</p>
           </div>
           {count !== null && <span className="link-total"><Link2 size={16} aria-hidden />{count} 个已收录站点</span>}
         </div>
-        <nav className="filters" aria-label="按分类筛选">
+        <nav className="filters" aria-label="按标签筛选">
           <Link href={listingHref()} className="filter" aria-current={!category ? "true" : undefined}
-            scroll={false}><Layers3 size={15} aria-hidden />全部分类</Link>
+            scroll={false}><Layers3 size={15} aria-hidden />全部标签</Link>
           {filters.map((item) => (
             <Link key={item.code} href={listingHref(item.code)} className="filter" scroll={false}
               aria-current={category === item.code ? "true" : undefined}>{item.name}</Link>
@@ -69,14 +69,13 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         ) : list.items.length === 0 ? (
           <div className="empty-state">
             <span className="state-icon"><FolderOpen size={26} aria-hidden /></span>
-            <h3>{category ? "这个分类暂时没有友链" : "这一页暂时没有友链"}</h3>
+            <h3>{category ? "这个标签暂时没有友链" : "这一页暂时没有友链"}</h3>
             {category || cursor ? <Link href={listingHref()} className="button button-secondary button-small">查看全部友链</Link>
               : <Link href="/apply" className="button button-secondary button-small">提交申请</Link>}
           </div>
         ) : (
           <div className="links-grid">
-            {list.items.map((item) => <LinkCard key={item.url} item={item}
-              categoryName={item.category ? names.get(item.category) ?? item.category : undefined} />)}
+            {list.items.map((item) => <LinkCard key={item.siteurl} item={item} labels={names} />)}
           </div>
         )}
         {(cursor || list?.nextCursor) && (
