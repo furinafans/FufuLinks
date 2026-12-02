@@ -11,4 +11,10 @@ public interface ReviewMapper {
             VALUES (#{applicationId}, #{adminId}, #{decision}, #{note,jdbcType=VARCHAR})
             """)
     void insert(long applicationId, long adminId, ApplicationStatus decision, String note);
+
+    @Insert("""
+            INSERT INTO review_record (application_id, source, ai_task_id, decision, note, reviewed_at)
+            VALUES (#{applicationId}, 'AI', #{taskId}, 'APPROVED', #{summary}, UTC_TIMESTAMP(6))
+            """)
+    void insertAiApproval(long applicationId, String taskId, String summary);
 }

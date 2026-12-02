@@ -7,6 +7,8 @@ import blog.furina.links.modules.category.CategoryMapper;
 import blog.furina.links.modules.category.CategoryService;
 import blog.furina.links.modules.link.LinkMapper;
 import blog.furina.links.modules.link.LinkSubmission;
+import blog.furina.links.modules.review.ai.AiReviewMapper;
+import blog.furina.links.modules.review.ai.AiReviewProperties;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,13 +23,17 @@ public class ApplicationService {
     private final LinkMapper links;
     private final CategoryMapper categories;
     private final CategoryService categoryService;
+    private final AiReviewProperties ai;
+    private final AiReviewMapper aiTasks;
 
     public ApplicationService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories,
-                              CategoryService categoryService) {
+                              CategoryService categoryService, AiReviewProperties ai, AiReviewMapper aiTasks) {
         this.applications = applications;
         this.links = links;
         this.categories = categories;
         this.categoryService = categoryService;
+        this.ai = ai;
+        this.aiTasks = aiTasks;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -38,6 +44,10 @@ public class ApplicationService {
         var application = new LinkApplication(link.title().strip(), url, fingerprint,
                 HttpUrls.validate(link.imgurl(), "imgurl"), link.desc().strip(), request.email());
 
+        // 和成功申请一同提交预算，参数错误、重复申请与回滚都不消耗额度。
+        if (ai.enabled() && aiTasks.acceptSubmission(ai.submissionsPerMinute()) == 0) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "当前申请较多，请稍后再提交");
+        }
         // 先占用待审唯一键，再检查正式库，覆盖提交与审核同时发生的情况。
         applications.insert(application);
         if (links.existsByUrlHash(fingerprint)) {
@@ -62,11 +72,12 @@ public class ApplicationService {
                 Collectors.mapping(CategoryMapper.ApplicationCategory::slug, Collectors.toList())));
         return new Page<>(page.items().stream().map(row ->
                 new ApplicationSummary(row.id(), row.name(), row.url(), row.avatarUrl(), row.description(),
-                        row.status(), row.linkId(), row.submittedAt(), row.reviewNote(), row.reviewedAt(),
+                        row.status(), row.linkId(), row.submittedAt(), row.reviewNote(), row.reviewedAt(), row.reviewSource(),
                         tags.getOrDefault(row.id(), List.of()))).toList(), page.nextCursor());
     }
 
     public record ApplicationSummary(long id, String name, String url, String avatarUrl, String description,
                                      ApplicationStatus status, Long linkId, LocalDateTime submittedAt,
-                                     String reviewNote, LocalDateTime reviewedAt, List<String> requestedTags) {}
+                                     String reviewNote, LocalDateTime reviewedAt, String reviewSource,
+                                     List<String> requestedTags) {}
 }

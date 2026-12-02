@@ -19,7 +19,7 @@ export function ApplyForm({ categories }: { categories: Category[] | null }) {
       <div className="surface apply-success" role="status">
         <span className="state-icon success-icon"><CircleCheck size={32} aria-hidden /></span>
         <h2>申请已提交</h2>
-        <p>申请编号 <strong>#{receipt.id}</strong>，目前等待人工审核。</p>
+        <p>申请编号 <strong>#{receipt.id}</strong>，已进入审核队列。</p>
         <div className="form-actions">
           <Link href="/" className="button button-primary">回到目录<ArrowRight size={16} aria-hidden /></Link>
           <button className="button button-secondary" type="button" onClick={() => setReceipt(undefined)}>

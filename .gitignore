@@ -1,4 +1,8 @@
+/.env
 /.env.local
+/ai-service/.venv/
+/ai-service/**/__pycache__/
+/ai-service/.pytest_cache/
 /backend/target/
 /frontend/.env.local
 /frontend/.next/

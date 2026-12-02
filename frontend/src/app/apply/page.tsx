@@ -21,7 +21,7 @@ export default async function ApplyPage() {
           <p>从一个链接开始，把你的小站介绍给更多读者。</p>
           <div className="guide">
             <div><Globe size={20} aria-hidden /><span><strong>填写站点信息</strong><small>网址和头像使用可直接访问的 HTTP 或 HTTPS 地址。</small></span></div>
-            <div><CheckCircle2 size={20} aria-hidden /><span><strong>等待人工审核</strong><small>通过审核后，站点会出现在公开的友链目录中。</small></span></div>
+            <div><CheckCircle2 size={20} aria-hidden /><span><strong>等待审核</strong><small>通过审核后，站点会出现在公开的友链目录中。</small></span></div>
           </div>
         </div>
         <ApplyForm categories={categories} />

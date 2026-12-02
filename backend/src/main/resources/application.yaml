@@ -40,3 +40,14 @@ fufulinks:
   admin:
     username: ${FUFULINKS_ADMIN_USERNAME:admin}
     password: ${FUFULINKS_ADMIN_PASSWORD:}
+  ai:
+    enabled: ${FUFULINKS_AI_ENABLED:false}
+    auto-approve: ${FUFULINKS_AI_AUTO_APPROVE:false}
+    service-url: ${FUFULINKS_AI_SERVICE_URL:http://127.0.0.1:8090}
+    internal-token: ${FUFULINKS_AI_INTERNAL_TOKEN:}
+    max-pages: ${FUFULINKS_AI_MAX_PAGES:3}
+    page-timeout-seconds: ${FUFULINKS_AI_PAGE_TIMEOUT_SECONDS:15}
+    task-timeout-seconds: ${FUFULINKS_AI_TASK_TIMEOUT_SECONDS:90}
+    concurrency: ${FUFULINKS_AI_CONCURRENCY:2}
+    max-retries: ${FUFULINKS_AI_MAX_RETRIES:1}
+    submissions-per-minute: ${FUFULINKS_AI_SUBMISSIONS_PER_MINUTE:30}

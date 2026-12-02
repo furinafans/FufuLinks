@@ -28,7 +28,7 @@ export type Page<T> = {
   nextCursor: number | null;
 };
 
-export type ApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type ApplicationStatus = "PENDING" | "AI_REVIEWING" | "AI_SUSPECTED" | "APPROVED" | "REJECTED";
 
 export type Receipt = { id: number; status: "PENDING" };
 
@@ -43,7 +43,28 @@ export type Application = {
   submittedAt: string;
   reviewNote: string | null;
   reviewedAt: string | null;
+  reviewSource: "MANUAL" | "AI" | null;
   requestedTags: string[];
+};
+
+export type AiReviewHistory = {
+  enabled: boolean;
+  tasks: {
+    taskId: string;
+    state: "QUEUED" | "RUNNING" | "COMPLETED" | "CANCELLED";
+    attempts: number;
+    createdAt: string;
+    finishedAt: string | null;
+    report: {
+      decision: "PASS" | "SUSPECTED" | "ERROR";
+      summary: string;
+      visitedPages: string[];
+      findings: { type: string; page: string; detail: string }[];
+      model: string | null;
+      rulesVersion: string | null;
+      durationMs: number;
+    } | null;
+  }[];
 };
 
 export function pageCursor(value?: string | null): string | undefined {

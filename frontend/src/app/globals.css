@@ -363,6 +363,12 @@ svg { flex-shrink: 0; }
   background: #f9faff;
 }
 .review-categories { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ai-review-report { overflow-wrap: anywhere; }
+.ai-review-attempt { display: grid; gap: 6px; }
+.ai-review-attempt + .ai-review-attempt { border-top: 1px solid var(--line); padding-top: 10px; }
+.ai-review-attempt h4, .ai-review-attempt ul { margin: 0; }
+.ai-review-attempt ul { padding-inline-start: 20px; }
+.ai-review-attempt small { display: block; color: var(--muted); }
 .review-categories label { display: inline-flex; align-items: center; gap: 5px; margin: 5px 12px 2px 0; font-size: 13px; color: var(--muted); }
 .review-categories input { accent-color: var(--blue); width: 15px; height: 15px; }
 .review-note { display: block; margin-top: 3px; }

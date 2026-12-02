@@ -5,22 +5,17 @@ import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/avatar";
 import { api, ApiError } from "@/lib/browser-api";
 import { queryString, type Application, type ApplicationStatus, type Category, type Page } from "@/lib/contracts";
-import { PanelFeedback, PanelPagination, SiteUrl } from "./panel-utils";
+import { PanelFeedback, PanelPagination, SiteUrl, formatDate } from "./panel-utils";
+import { AiReviewDetails } from "./ai-review-details";
 import { mutationError, useResource, type AdminActions } from "./use-resource";
 
 const statuses: Record<ApplicationStatus, string> = {
   PENDING: "待审核",
+  AI_REVIEWING: "AI 初审中",
+  AI_SUSPECTED: "AI 初审存疑",
   APPROVED: "已通过",
   REJECTED: "已驳回",
 };
-
-const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
-
-function formatDate(value: string) {
-  // 后端连接会话使用 UTC，响应中的申请与审核时间没有时区后缀。
-  const instant = new Date(value.endsWith("Z") ? value : `${value}Z`);
-  return Number.isNaN(instant.getTime()) ? value : dateFormat.format(instant);
-}
 
 export function ApplicationsPanel({ categories, categoriesError, notify, onExpired }: AdminActions & {
   categories?: Category[];
@@ -36,7 +31,10 @@ export function ApplicationsPanel({ categories, categoriesError, notify, onExpir
 
   return (
     <section className="surface admin-panel" aria-labelledby="queue-title">
-      <div className="panel-header"><h2 id="queue-title">申请列表</h2></div>
+      <div className="panel-header">
+        <h2 id="queue-title">申请列表</h2>
+        <button className="button button-secondary button-small" type="button" onClick={reload}>刷新列表</button>
+      </div>
       <div className="filters admin-filters" role="group" aria-label="申请状态">
         {(Object.keys(statuses) as ApplicationStatus[]).map((option) => (
           <button key={option} className="filter" type="button" aria-pressed={option === status} onClick={() => {
@@ -59,12 +57,19 @@ export function ApplicationsPanel({ categories, categoriesError, notify, onExpir
                   <span className="admin-meta">申请 #{item.id} · {formatDate(item.submittedAt)}</span>
                   {item.requestedTags.length > 0 && <p>申请标签：{item.requestedTags.map((tag) =>
                     categories?.find(({ code }) => code === tag)?.name ?? tag).join("、")}</p>}
-                  {item.status === "PENDING"
+                  {["PENDING", "AI_REVIEWING", "AI_SUSPECTED"].includes(item.status)
                     ? <ReviewForm item={item} categories={categories} categoriesError={categoriesError} onExpired={onExpired}
                       onDone={(message) => { notify(message); reload(); }} />
                     : <p className="review-log">{statuses[item.status]}{item.reviewedAt ? ` · ${formatDate(item.reviewedAt)}` : ""}
+                      {item.reviewSource && <span className="admin-meta"> · {item.reviewSource === "AI" ? "AI 审核" : "人工审核"}（{item.reviewSource}）</span>}
                       {item.reviewNote && <span className="review-note">{item.reviewNote}</span>}
                     </p>}
+                  <AiReviewDetails item={item} onExpired={onExpired} onQueued={() => {
+                    notify(`已为「${item.name}」重新发起 AI 审核。`);
+                    setStatus("AI_REVIEWING");
+                    setCursor(null);
+                    reload();
+                  }} />
                 </div>
               </article>
             ))}

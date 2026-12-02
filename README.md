@@ -71,6 +71,8 @@ pnpm dev
 3. 在部署目录运行 `docker compose pull`，再运行 `docker compose up -d --wait`。后端和前端各有独立的容器健康检查。
 4. 为 `furina.blog` 和 `links.furina.blog` 准备覆盖两个域名的源站证书并放到 `deploy/nginx.conf` 指定的路径。将配置加入 Nginx，运行 `nginx -t` 后重载。两个域名经 Cloudflare 代理到 Nginx，SSL/TLS 模式使用完全（严格）。
 
+AI 审核默认关闭。启用、验证影子审核及切换自动放行的步骤见 [AI 友链审核](docs/ai-review.md)。
+
 ## API
 
 公开接口及投稿格式见 [OpenAPI 契约](docs/openapi.yaml)。`GET /api/v1/links` 的响应体是 `FFLink[]`，可以直接保存为 JSON。列表按友链 ID 倒序，`limit` 默认为 20、最大为 100。`category` 查询参数匹配 `tags` 中的任一标签编码。
@@ -102,6 +104,8 @@ pnpm dev
 | --- | --- | --- |
 | GET | `/api/v1/admin/applications` | 按 `status`、`limit` 和 `cursor` 查询申请，默认显示待审核 |
 | GET | `/api/v1/admin/links` | 按 `limit` 和 `cursor` 读取已发布友链及管理 ID |
+| GET | `/api/v1/admin/applications/{id}/ai-review` | 读取申请最近的 AI 审核任务和报告 |
+| POST | `/api/v1/admin/applications/{id}/ai-review` | 重新发起存疑申请的 AI 审核 |
 | POST | `/api/v1/admin/links` | 提交 FFLink 字段，可选填联系邮箱 `email`，直接发布并返回新友链 ID |
 | POST | `/api/v1/admin/applications/{id}/decision` | 提交 `APPROVE` 或 `REJECT`，可附审核备注，通过时可分配标签 |
 | POST | `/api/v1/admin/categories` | 用 `slug` 和 `name` 创建标签 |

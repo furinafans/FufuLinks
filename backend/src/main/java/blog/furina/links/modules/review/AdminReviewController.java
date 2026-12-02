@@ -9,6 +9,7 @@ import blog.furina.links.modules.distribution.DistributionService;
 import blog.furina.links.modules.link.LinkMapper;
 import blog.furina.links.modules.link.LinkPublicationService;
 import blog.furina.links.modules.link.LinkSubmission;
+import blog.furina.links.modules.review.ai.AiReviewService;
 import cn.dev33.satoken.stp.StpUtil;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -36,14 +37,17 @@ public class AdminReviewController {
     private final ReviewService reviews;
     private final DistributionService distribution;
     private final LinkPublicationService publication;
+    private final AiReviewService aiReviews;
 
     public AdminReviewController(ApplicationService applications, LinkMapper links, ReviewService reviews,
-                                 DistributionService distribution, LinkPublicationService publication) {
+                                 DistributionService distribution, LinkPublicationService publication,
+                                 AiReviewService aiReviews) {
         this.applications = applications;
         this.links = links;
         this.reviews = reviews;
         this.distribution = distribution;
         this.publication = publication;
+        this.aiReviews = aiReviews;
     }
 
     @GetMapping("/applications")
@@ -61,6 +65,17 @@ public class AdminReviewController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "仅通过审核时可为友链分配分类");
         }
         return reviews.review(id, StpUtil.getLoginIdAsLong(), request.decision(), request.note(), categorySlugs);
+    }
+
+    @GetMapping("/applications/{id}/ai-review")
+    public AiReviewService.History aiHistory(@PathVariable @Positive long id) {
+        return aiReviews.history(id);
+    }
+
+    @PostMapping("/applications/{id}/ai-review")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retryAi(@PathVariable @Positive long id) {
+        aiReviews.requeue(id);
     }
 
     @GetMapping("/links")

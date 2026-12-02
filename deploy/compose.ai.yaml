@@ -1,0 +1,82 @@
+services:
+  backend:
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    environment:
+      FUFULINKS_AI_ENABLED: ${FUFULINKS_AI_ENABLED:-false}
+      FUFULINKS_AI_AUTO_APPROVE: ${FUFULINKS_AI_AUTO_APPROVE:-false}
+      FUFULINKS_AI_SERVICE_URL: ${FUFULINKS_AI_SERVICE_URL:-http://ai-service:8090}
+      FUFULINKS_AI_INTERNAL_TOKEN: ${FUFULINKS_AI_INTERNAL_TOKEN:?set FUFULINKS_AI_INTERNAL_TOKEN}
+      FUFULINKS_AI_MAX_PAGES: ${FUFULINKS_AI_MAX_PAGES:-3}
+      FUFULINKS_AI_PAGE_TIMEOUT_SECONDS: ${FUFULINKS_AI_PAGE_TIMEOUT_SECONDS:-15}
+      FUFULINKS_AI_TASK_TIMEOUT_SECONDS: ${FUFULINKS_AI_TASK_TIMEOUT_SECONDS:-90}
+      FUFULINKS_AI_CONCURRENCY: ${FUFULINKS_AI_CONCURRENCY:-2}
+      FUFULINKS_AI_MAX_RETRIES: ${FUFULINKS_AI_MAX_RETRIES:-1}
+      FUFULINKS_AI_SUBMISSIONS_PER_MINUTE: ${FUFULINKS_AI_SUBMISSIONS_PER_MINUTE:-30}
+    networks: [default, mysql, ai_api]
+
+  ai-service:
+    image: ghcr.io/furinafans/fufulinks-ai-service:${FUFULINKS_IMAGE_TAG:?set FUFULINKS_IMAGE_TAG}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    environment:
+      LANGSMITH_TRACING: "false"
+      FUFULINKS_AI_INTERNAL_TOKEN: ${FUFULINKS_AI_INTERNAL_TOKEN:?set FUFULINKS_AI_INTERNAL_TOKEN}
+      FUFULINKS_AI_API_KEY: ${FUFULINKS_AI_API_KEY:?set FUFULINKS_AI_API_KEY}
+      FUFULINKS_AI_API_BASE_URL: ${FUFULINKS_AI_API_BASE_URL:?set FUFULINKS_AI_API_BASE_URL}
+      FUFULINKS_AI_API_PROXY: ${FUFULINKS_AI_API_PROXY:-}
+      FUFULINKS_AI_MODEL: ${FUFULINKS_AI_MODEL:?set FUFULINKS_AI_MODEL}
+      FUFULINKS_AI_PROVIDER: ${FUFULINKS_AI_PROVIDER:-openai-compatible}
+      FUFULINKS_AI_CONCURRENCY: ${FUFULINKS_AI_CONCURRENCY:-2}
+      FUFULINKS_AI_BLOCKED_HOSTS: ${FUFULINKS_AI_BLOCKED_HOSTS:-furina.blog}
+      FUFULINKS_AI_BLOCKED_CIDRS: ${FUFULINKS_AI_BLOCKED_CIDRS:-}
+    volumes:
+      - ai_browser_socket:/run/fufulinks-browser:ro
+    networks: [ai_api, ai_egress]
+    depends_on:
+      ai-browser:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8090/health', timeout=4).close()"]
+      start_period: 20s
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  ai-browser:
+    image: ghcr.io/furinafans/fufulinks-ai-service:${FUFULINKS_IMAGE_TAG:?set FUFULINKS_IMAGE_TAG}
+    # 浏览器容器只保留回环网络，通过共享卷中的 Unix Socket 接收 HTML。
+    network_mode: none
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    shm_size: 256m
+    mem_limit: 1g
+    pids_limit: 128
+    environment:
+      FUFULINKS_AI_CONCURRENCY: ${FUFULINKS_AI_CONCURRENCY:-2}
+    volumes:
+      - ai_browser_socket:/run/fufulinks-browser
+    command: [python, -m, fufulinks_ai.browser]
+    healthcheck:
+      test: [CMD, python, -c, "import httpx; t = httpx.HTTPTransport(uds='/run/fufulinks-browser/browser.sock'); httpx.Client(transport=t, timeout=3).get('http://browser/health').raise_for_status()"]
+      start_period: 20s
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+networks:
+  ai_api:
+    internal: true
+  ai_egress:
+
+volumes:
+  ai_browser_socket:

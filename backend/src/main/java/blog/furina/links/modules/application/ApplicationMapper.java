@@ -12,7 +12,7 @@ public interface ApplicationMapper extends BaseMapper<LinkApplication> {
     @Select("""
             <script>
             SELECT a.id, a.name, a.url, a.avatar_url, a.description, a.status, a.link_id, a.submitted_at,
-                   r.note AS review_note, r.reviewed_at
+                   r.note AS review_note, r.reviewed_at, r.source AS review_source
             FROM link_application a
             LEFT JOIN review_record r ON r.application_id = a.id
             WHERE a.status = #{status}
@@ -36,7 +36,7 @@ public interface ApplicationMapper extends BaseMapper<LinkApplication> {
 
     record ApplicationRow(long id, String name, String url, String avatarUrl, String description,
                           ApplicationStatus status, Long linkId, LocalDateTime submittedAt,
-                          String reviewNote, LocalDateTime reviewedAt) {}
+                          String reviewNote, LocalDateTime reviewedAt, String reviewSource) {}
 
     record ReviewCandidate(long id, String name, String url, byte[] urlHash, String avatarUrl,
                            String description, ApplicationStatus status) {}

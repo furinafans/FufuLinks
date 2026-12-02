@@ -1,6 +1,14 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { getHttpUrl } from "@/lib/contracts";
 
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+
+export function formatDate(value: string) {
+  // 后端时间使用 UTC，部分响应字段没有显式时区后缀。
+  const instant = new Date(value.endsWith("Z") ? value : `${value}Z`);
+  return Number.isNaN(instant.getTime()) ? value : dateFormat.format(instant);
+}
+
 export function SiteUrl({ value }: { value: string }) {
   const url = getHttpUrl(value);
   if (!url) return <span className="site-domain">{value}</span>;

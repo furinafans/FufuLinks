@@ -10,6 +10,8 @@ const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "GET", path: /^links$/ },
   { method: "POST", path: /^links$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/decision$/ },
+  { method: "GET", path: /^applications\/[1-9]\d*\/ai-review$/ },
+  { method: "POST", path: /^applications\/[1-9]\d*\/ai-review$/ },
   { method: "POST", path: /^categories$/ },
   { method: "PATCH", path: new RegExp(`^categories/${slug}$`) },
   { method: "POST", path: /^links\/[1-9]\d*\/withdraw$/ },
@@ -87,7 +89,8 @@ async function handler(request: NextRequest, context: Context) {
       return problem(404, "接口不存在。");
     }
     if (!token) return problem(401, "请先登录管理员账号。");
-    const body = method === "GET" || path.endsWith("/withdraw") ? undefined : await request.text();
+  const body = method === "GET" || path.endsWith("/withdraw") || path.endsWith("/ai-review")
+    ? undefined : await request.text();
     const upstream = await backendFetch(`/admin/${path}${search}`, { method, body, token });
     const response = forward(upstream);
     if (upstream.status === 401) response.cookies.delete(ADMIN_COOKIE);
