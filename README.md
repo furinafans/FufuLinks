@@ -2,9 +2,13 @@
 
 面向独立博客的公共友链库。站长提交申请，管理员人工审核，博客通过统一的 REST API 读取已发布友链。
 
+后端使用 JDK 25、Spring Boot 和 MySQL，前端使用 Next.js 和 TypeScript。
+
 ## FFLink 协议
 
-FFLink（Firefly Links）是一种与数据库和博客框架独立的友链格式。完整定义见 [JSON Schema](schema/fflink.schema.json)。
+FFLink 是 Firefly Links 的缩写，名称和字段设计源自 XiaYe（CuteLeaf）开发的 Firefly（流萤）Astro 博客模板的友链配置格式。 [Firefly 上游仓库](https://github.com/CuteLeaf/Firefly)
+
+FFLink 定义了独立于数据库与博客框架的友链格式。 [FFLink JSON Schema](schema/fflink.schema.json)
 
 ```json
 {
@@ -37,7 +41,7 @@ mvn -f backend/pom.xml package
 
 ### 本机前端
 
-启动后端后，在 `frontend/` 中运行：
+前端需要 Node.js 20.9 或更高版本和 pnpm。启动后端后，在 `frontend/` 中运行：
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -99,3 +103,7 @@ pnpm dev
 ```
 
 审核通过时，未指定 `categories` 会沿用申请中选择的标签。显式提供空数组会按无标签发布。申请状态、正式友链、标签关联与审核记录在同一事务提交。审核失败可以修正请求后重试，已处理的申请会返回 `409`。
+
+## 开源协议
+
+FufuLinks 采用 MIT 开源协议。 [LICENSE](LICENSE)
