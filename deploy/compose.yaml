@@ -17,6 +17,8 @@ services:
         target: FUFULINKS_ADMIN_PASSWORD
     ports:
       - "127.0.0.1:18081:8080"
+    volumes:
+      - ai_settings_keys:/var/lib/fufulinks
     networks: [default, mysql]
     healthcheck:
       test: [CMD, curl, -fsS, http://127.0.0.1:8080/actuator/health]
@@ -46,6 +48,9 @@ networks:
   mysql:
     external: true
     name: mysql_default
+
+volumes:
+  ai_settings_keys:
 
 secrets:
   db_password:

@@ -5,7 +5,7 @@ export const ADMIN_COOKIE = "fufulinks_admin";
 
 export function backendFetch(
   path: string,
-  init: { method?: string; body?: string; token?: string } = {},
+  init: { method?: string; body?: string; token?: string; timeoutMs?: number } = {},
 ): Promise<Response> {
   const origin = new URL(process.env.FUFULINKS_API_URL ?? "http://127.0.0.1:8080").origin;
   const headers = new Headers({ Accept: "application/json, application/problem+json" });
@@ -17,7 +17,7 @@ export function backendFetch(
     headers,
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(init.timeoutMs ?? 8000),
   });
 }
 

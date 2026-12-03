@@ -58,6 +58,13 @@ public interface AiReviewMapper {
     void retry(String id, String report, int delay);
 
     @Update("""
+            UPDATE ai_review_task SET state = 'QUEUED', attempts = GREATEST(attempts - 1, 0), report = NULL,
+                lease_token = NULL, lease_until = NULL, available_at = UTC_TIMESTAMP(6)
+            WHERE id = #{id}
+            """)
+    void requeueAfterSettingsChange(String id);
+
+    @Update("""
             UPDATE ai_review_task SET state = 'COMPLETED', report = #{report},
                 lease_token = NULL, lease_until = NULL, finished_at = UTC_TIMESTAMP(6)
             WHERE id = #{id}

@@ -9,6 +9,24 @@
             "projectName": "fufulinks",
             "args": "--spring.profiles.active=local",
             "envFile": "${workspaceFolder}/.env.local"
+        },
+        {
+            "type": "debugpy",
+            "name": "FastAPI-AI-Service<fufulinks_ai>",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "fufulinks_ai.api:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8090"
+            ],
+            "cwd": "${workspaceFolder}/ai-service",
+            "python": "${workspaceFolder}/ai-service/.venv/Scripts/python.exe",
+            "envFile": "${workspaceFolder}/.env.local",
+            "console": "integratedTerminal",
+            "justMyCode": true
         }
     ]
 }

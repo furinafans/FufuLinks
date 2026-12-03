@@ -1,11 +1,12 @@
 "use client";
 
-import { ClipboardList, Globe, LogOut, Tag } from "lucide-react";
+import { ClipboardList, Globe, LogOut, Settings2, Tag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { api } from "@/lib/browser-api";
 import type { Category } from "@/lib/contracts";
 import { ApplicationsPanel } from "./applications";
+import { AiSettingsPanel } from "./ai-settings";
 import { CategoriesPanel } from "./categories";
 import { PublishedPanel } from "./published";
 import { mutationError, useResource } from "./use-resource";
@@ -14,6 +15,7 @@ const panels = [
   { id: "applications", label: "友链申请", icon: ClipboardList },
   { id: "published", label: "已发布友链", icon: Globe },
   { id: "categories", label: "标签管理", icon: Tag },
+  { id: "ai-settings", label: "AI 设置", icon: Settings2 },
 ] as const;
 
 export function Dashboard() {
@@ -61,6 +63,7 @@ export function Dashboard() {
       {panel === "published" && <PublishedPanel categories={categories.data} notify={setMessage} onExpired={onExpired} />}
       {panel === "categories" && <CategoriesPanel categories={categories.data} resourceError={categories.error}
         onUpdate={() => setCategoryRevision((value) => value + 1)} notify={setMessage} onExpired={onExpired} />}
+      {panel === "ai-settings" && <AiSettingsPanel notify={setMessage} onExpired={onExpired} />}
     </div>
   );
 }

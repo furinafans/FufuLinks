@@ -69,7 +69,7 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Upload compose file
+      - name: Upload compose files
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -78,6 +78,8 @@ jobs:
           set -euo pipefail
           scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes deploy/compose.yaml \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/compose.yaml.new"
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes deploy/compose.ai.yaml \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/compose.ai.yaml.new"
       - name: Deploy release
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -94,13 +96,19 @@ jobs:
             cp compose.yaml "compose.yaml.bak.$(date +%Y%m%d%H%M%S)"
           fi
           mv compose.yaml.new compose.yaml
+          mv compose.ai.yaml.new compose.ai.yaml
           sed -i "s|^FUFULINKS_IMAGE_TAG=.*|FUFULINKS_IMAGE_TAG=${IMAGE_TAG}|" .env
+          # 服务器有审核服务的基础设施配置时，一起升级两个 AI 容器。
+          compose=(docker compose -f compose.yaml)
+          if [ -f ai.env ]; then
+            compose+=(--env-file .env --env-file ai.env -f compose.ai.yaml)
+          fi
           for attempt in 1 2 3; do
-            if docker compose pull; then break; fi
+            if "${compose[@]}" pull; then break; fi
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 10
           done
-          docker compose up -d --wait
+          "${compose[@]}" up -d --wait
           docker image prune -f >/dev/null 2>&1 || true
           echo "deployed ${IMAGE_TAG}"
           EOF

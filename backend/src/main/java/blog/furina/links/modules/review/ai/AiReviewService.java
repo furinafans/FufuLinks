@@ -24,18 +24,22 @@ public class AiReviewService {
     private final AiReviewMapper tasks;
     private final ReviewService reviews;
     private final ObjectMapper json;
+    private final AiModelSettingsService settings;
 
     public AiReviewService(AiReviewProperties properties, ApplicationMapper applications, AiReviewMapper tasks,
-                           ReviewService reviews, ObjectMapper json) {
+                           ReviewService reviews, ObjectMapper json, AiModelSettingsService settings) {
         this.properties = properties;
         this.applications = applications;
         this.tasks = tasks;
         this.reviews = reviews;
         this.json = json;
+        this.settings = settings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Work claim() {
+        var policy = settings.policy();
+        if (!properties.configured() || !policy.enabled()) return null;
         var applicationId = tasks.lockNextActive(false);
         if (applicationId == null) {
             applicationId = tasks.lockNextPending();
@@ -52,7 +56,7 @@ public class AiReviewService {
         }
         String lease = UUID.randomUUID().toString();
         tasks.start(task.id(), lease, properties.taskTimeoutSeconds() + 15);
-        return new Work(applicationId, task.id(), lease, application.url());
+        return new Work(applicationId, task.id(), lease, application.url(), policy.revision());
     }
 
     @Transactional
@@ -64,6 +68,16 @@ public class AiReviewService {
         if (task == null || !task.id().equals(work.taskId()) || !work.lease().equals(task.leaseToken())
                 || !Boolean.TRUE.equals(task.leaseValid())) return;
 
+        // 旧模型的审核结论不能跨越后台设置保存生效。
+        var policy = settings.lockPolicy();
+        if (!policy.enabled()) {
+            cancelAndReturnToManual(work.applicationId());
+            return;
+        }
+        if (work.settingsRevision() != policy.revision()) {
+            tasks.requeueAfterSettingsChange(task.id());
+            return;
+        }
         if (report.decision() == AiReviewReport.Decision.ERROR && task.attempts() < maximumAttempts()) {
             tasks.retry(task.id(), json.writeValueAsString(report), 5 * task.attempts());
             return;
@@ -84,15 +98,14 @@ public class AiReviewService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean releaseDisabledTask() {
         var applicationId = tasks.lockNextActive(true);
-        if (applicationId == null) return false;
-        tasks.cancel(applicationId);
-        applications.finishReview(applicationId, ApplicationStatus.PENDING, null);
+        if (applicationId == null || properties.configured() && settings.lockPolicy().enabled()) return false;
+        cancelAndReturnToManual(applicationId);
         return true;
     }
 
     @Transactional
     public void requeue(long applicationId) {
-        if (!properties.enabled()) throw new ApiException(HttpStatus.CONFLICT, "AI 审核已关闭");
+        if (!settings.enabled()) throw new ApiException(HttpStatus.CONFLICT, "AI 审核已关闭");
         var application = applications.lockForReview(applicationId);
         if (application == null) throw new ApiException(HttpStatus.NOT_FOUND, "友链申请不存在");
         if (application.status() != ApplicationStatus.AI_SUSPECTED) {
@@ -104,7 +117,7 @@ public class AiReviewService {
     @Transactional(readOnly = true)
     public History history(long applicationId) {
         if (!tasks.applicationExists(applicationId)) throw new ApiException(HttpStatus.NOT_FOUND, "友链申请不存在");
-        return new History(properties.enabled(), tasks.recentTasks(applicationId).stream()
+        return new History(settings.enabled(), tasks.recentTasks(applicationId).stream()
                 .map(row -> new Attempt(row.id(), row.state(), row.attempts(), row.createdAt(), row.finishedAt(),
                         row.report() == null ? null : json.readValue(row.report(), AiReviewReport.class))).toList());
     }
@@ -112,6 +125,11 @@ public class AiReviewService {
     private void enqueue(long applicationId) {
         applications.finishReview(applicationId, ApplicationStatus.AI_REVIEWING, null);
         tasks.enqueue(UUID.randomUUID().toString(), applicationId);
+    }
+
+    private void cancelAndReturnToManual(long applicationId) {
+        tasks.cancel(applicationId);
+        applications.finishReview(applicationId, ApplicationStatus.PENDING, null);
     }
 
     private void complete(String taskId, AiReviewReport report, ApplicationStatus status) {
@@ -150,7 +168,7 @@ public class AiReviewService {
         return uri.getHost().toLowerCase(Locale.ROOT).replaceFirst("^www\\.", "");
     }
 
-    public record Work(long applicationId, String taskId, String lease, String siteUrl) {}
+    public record Work(long applicationId, String taskId, String lease, String siteUrl, long settingsRevision) {}
     public record History(boolean enabled, List<Attempt> tasks) {}
     public record Attempt(String taskId, String state, int attempts, LocalDateTime createdAt,
                           LocalDateTime finishedAt, AiReviewReport report) {}

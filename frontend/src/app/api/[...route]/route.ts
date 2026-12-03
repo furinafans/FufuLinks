@@ -7,6 +7,12 @@ const noStore = { "Cache-Control": "no-store" };
 const slug = "[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*";
 const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "GET", path: /^applications$/ },
+  { method: "GET", path: /^ai-settings$/ },
+  { method: "PATCH", path: /^ai-settings$/ },
+  { method: "POST", path: /^ai-settings\/models$/ },
+  { method: "PATCH", path: /^ai-settings\/models\/[1-9]\d*$/ },
+  { method: "DELETE", path: /^ai-settings\/models\/[1-9]\d*$/ },
+  { method: "POST", path: /^ai-settings\/test$/ },
   { method: "GET", path: /^links$/ },
   { method: "POST", path: /^links$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/decision$/ },
@@ -89,9 +95,11 @@ async function handler(request: NextRequest, context: Context) {
       return problem(404, "接口不存在。");
     }
     if (!token) return problem(401, "请先登录管理员账号。");
-  const body = method === "GET" || path.endsWith("/withdraw") || path.endsWith("/ai-review")
-    ? undefined : await request.text();
-    const upstream = await backendFetch(`/admin/${path}${search}`, { method, body, token });
+    const body = method === "GET" || method === "DELETE" || path.endsWith("/withdraw") || path.endsWith("/ai-review")
+      ? undefined : await request.text();
+    // 模型探测需要等待供应商响应，为审核服务的测试超时留出转发余量。
+    const timeoutMs = path === "ai-settings/test" ? 17000 : undefined;
+    const upstream = await backendFetch(`/admin/${path}${search}`, { method, body, token, timeoutMs });
     const response = forward(upstream);
     if (upstream.status === 401) response.cookies.delete(ADMIN_COOKIE);
     return response;
@@ -100,4 +108,4 @@ async function handler(request: NextRequest, context: Context) {
   }
 }
 
-export { handler as GET, handler as POST, handler as PATCH };
+export { handler as GET, handler as POST, handler as PATCH, handler as DELETE };

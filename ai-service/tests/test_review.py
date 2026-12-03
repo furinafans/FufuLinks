@@ -13,7 +13,8 @@ from playwright.async_api import async_playwright
 
 from fufulinks_ai.browser import extract
 from fufulinks_ai.fetch import HtmlPage, PublicNetwork, UnsafeTarget, UnreadablePage, fetch_html, normalize_url
-from fufulinks_ai.workflow import ModelResult, ReviewRequest, build_workflow
+from fufulinks_ai.model_transport import ModelTransport
+from fufulinks_ai.workflow import ModelResult, ReviewInput, build_workflow
 
 
 class AddressTests(unittest.IsolatedAsyncioTestCase):
@@ -70,9 +71,9 @@ class AddressTests(unittest.IsolatedAsyncioTestCase):
 
 
 def params():
-    return ReviewRequest(applicationId=1, taskId="9102110c-8508-4553-b2da-8aeef487616b",
-                         siteUrl="https://blog.example.org/", maxPages=3,
-                         pageTimeoutSeconds=4, taskTimeoutSeconds=15)
+    return ReviewInput(applicationId=1, taskId="9102110c-8508-4553-b2da-8aeef487616b",
+                       siteUrl="https://blog.example.org/", maxPages=3,
+                       pageTimeoutSeconds=4, taskTimeoutSeconds=15)
 
 
 class WorkflowTests(unittest.IsolatedAsyncioTestCase):
@@ -161,16 +162,51 @@ from fufulinks_ai.api import create_app
 
 
 class InternalApiTests(unittest.TestCase):
+    @patch("fufulinks_ai.api.build_workflow")
+    def test_model_probe_uses_only_provider_and_redacts_failures(self, workflow):
+        token = "test-token-ffffffffffffffffffffffffffffffff"
+        config = {"provider": "openai-compatible", "baseUrl": "https://gateway.example.org/v1",
+                  "modelName": "fixture-model", "apiKey": "fixture-key"}
+
+        def provider(request):
+            self.assertEqual(str(request.url), "https://gateway.example.org/v1/chat/completions")
+            self.assertEqual(request.headers["Authorization"], "Bearer fixture-key")
+            body = json.loads(request.content)
+            self.assertEqual(body["tools"][0]["function"]["name"], "ModelResult")
+            self.assertIn("连通性测试", body["messages"][0]["content"])
+            self.assertNotIn("siteUrl", body)
+            if body["model"] == "bad-key":
+                return httpx.Response(401, json={"error": {"message": "internal details fixture-key"}})
+            if body["model"] == "wrong-output":
+                return httpx.Response(200, json={"id":"fixture", "object":"chat.completion", "created":0,
+                    "model":"fixture-model", "choices":[{"index":0, "finish_reason":"stop",
+                        "message":{"role":"assistant","content":"No structured result"}}]})
+            return httpx.Response(200, json={"id":"fixture", "object":"chat.completion", "created":0,
+                "model":"fixture-model", "choices":[{"index":0, "finish_reason":"tool_calls",
+                    "message":{"role":"assistant","content":None,"tool_calls":[{"id":"fixture-tool","type":"function",
+                        "function":{"name":"ModelResult","arguments":
+                            '{"decision":"PASS","summary":"连接正常","findings":[]}'}}]}}]})
+
+        with (patch.dict(os.environ, {"FUFULINKS_AI_INTERNAL_TOKEN": token}),
+              patch("fufulinks_ai.api.ModelTransport", side_effect=lambda _: httpx.MockTransport(provider)),
+              TestClient(create_app()) as client):
+            endpoint = "/internal/model-test"
+            self.assertEqual(client.post(endpoint, json=config).status_code, 401)
+            for model, status in [("fixture-model","OK"),("bad-key","AUTH_FAILED"),("wrong-output","INVALID_OUTPUT")]:
+                with self.subTest(model=model):
+                    reply = client.post(endpoint, headers={"Authorization": f"Bearer {token}"},
+                                        json={**config,"modelName":model})
+                    self.assertEqual(reply.status_code, 200)
+                    self.assertEqual(reply.json()["status"], status)
+                    self.assertNotIn("fixture-key", reply.text)
+        workflow.assert_not_called()
+
     def test_requires_token_and_returns_suspected_for_loopback(self):
         token = "test-token-ffffffffffffffffffffffffffffffff"
-        env = {
-            "FUFULINKS_AI_INTERNAL_TOKEN": token,
-            "FUFULINKS_AI_PROVIDER": "deepseek",
-            "FUFULINKS_AI_MODEL": "fixture-model",
-            "FUFULINKS_AI_API_KEY": "fixture-key",
-            "FUFULINKS_AI_API_BASE_URL": "http://127.0.0.1:1/v1",
-        }
-        request = {**params().model_dump(), "siteUrl": "http://127.0.0.1/"}
+        env = {"FUFULINKS_AI_INTERNAL_TOKEN": token}
+        model = {"provider": "deepseek", "baseUrl": "https://api.deepseek.com", "modelName": "fixture-model",
+                 "apiKey": "fixture-key"}
+        request = {**params().model_dump(), "siteUrl": "http://127.0.0.1/", "modelConfig": model}
         for proxy in ("", "http://127.0.0.1:1"):
             with (self.subTest(proxy_configured=bool(proxy)),
                   patch.dict(os.environ, {**env, "FUFULINKS_AI_API_PROXY": proxy}),
@@ -178,6 +214,10 @@ class InternalApiTests(unittest.TestCase):
                 endpoint = "/internal/reviews"
                 self.assertEqual(client.post(endpoint, json=request).status_code, 401)
                 headers = {"Authorization": f"Bearer {token}"}
+                malformed = client.post(endpoint, headers=headers,
+                                        json={**request, "modelConfig": {**model, "baseUrl": "http://example.org"}})
+                self.assertEqual(malformed.status_code, 422)
+                self.assertNotIn(model["apiKey"], malformed.text)
                 self.assertEqual(client.post(endpoint, headers=headers,
                                              json={**request, "email": "fixture@example.org"}).status_code, 422)
                 response = client.post(endpoint, headers=headers, json=request)
@@ -186,3 +226,22 @@ class InternalApiTests(unittest.TestCase):
                 self.assertEqual(result["decision"], "SUSPECTED")
                 self.assertFalse(result["safetyChecksPassed"])
                 self.assertEqual(result["visitedPages"], [])
+                self.assertEqual(result["model"], model["modelName"])
+
+
+class ModelTransportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_custom_gateway_transport_blocks_loopback(self):
+        async with httpx.AsyncClient(transport=ModelTransport(PublicNetwork()), trust_env=False) as client:
+            with self.assertRaises(UnsafeTarget):
+                await client.post("https://127.0.0.1/chat/completions", json={"fixture": True})
+
+    async def test_custom_gateway_streams_a_valid_response_to_httpx(self):
+        transport = ModelTransport(PublicNetwork())
+        await transport.pool.aclose()
+        transport.pool = httpcore.AsyncConnectionPool(network_backend=httpcore.AsyncMockBackend([
+            b"HTTP/1.1 200 OK\r\nContent-Length: 16\r\nContent-Type: application/json\r\n\r\n"
+            b'{"fixture":true}',
+        ]))
+        async with httpx.AsyncClient(transport=transport, trust_env=False) as client:
+            response = await client.post("https://gateway.example.org/v1/chat/completions", json={"fixture": True})
+        self.assertEqual(response.json(), {"fixture": True})

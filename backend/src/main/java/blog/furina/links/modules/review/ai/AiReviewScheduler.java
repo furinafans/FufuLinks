@@ -20,11 +20,14 @@ public class AiReviewScheduler {
     private final AiReviewClient client;
     private final ThreadPoolExecutor workers;
     private final Semaphore capacity;
+    private final AiModelSettingsService settings;
 
-    public AiReviewScheduler(AiReviewProperties properties, AiReviewService tasks, AiReviewClient client) {
+    public AiReviewScheduler(AiReviewProperties properties, AiReviewService tasks, AiReviewClient client,
+                             AiModelSettingsService settings) {
         this.properties = properties;
         this.tasks = tasks;
         this.client = client;
+        this.settings = settings;
         int size = properties.concurrency();
         this.capacity = new Semaphore(size);
         this.workers = new ThreadPoolExecutor(size, size, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(size),
@@ -33,7 +36,7 @@ public class AiReviewScheduler {
 
     @Scheduled(fixedDelay = 2000, initialDelay = 2000)
     void dispatch() {
-        if (!properties.enabled()) {
+        if (!settings.enabled()) {
             // 关闭功能后释放遗留任务，让申请回到人工队列。
             for (int count = 0; count < 8 && tasks.releaseDisabledTask(); count++) {
                 // 每次只恢复一批，避免占用调度线程过久。

@@ -56,7 +56,7 @@ pnpm dev
 
 - [友链目录](http://127.0.0.1:3000/) 可按标签浏览和分页。
 - [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
-- [FFLink API 文档](http://127.0.0.1:3000/docs) 提供 Firefly 接入、接口参数和分页示例。
+- [FFLink API 文档](https://furina.blog/docs) 提供 Firefly 接入、接口参数和分页示例。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
 - [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
 
@@ -71,7 +71,7 @@ pnpm dev
 3. 在部署目录运行 `docker compose pull`，再运行 `docker compose up -d --wait`。后端和前端各有独立的容器健康检查。
 4. 为 `furina.blog` 和 `links.furina.blog` 准备覆盖两个域名的源站证书并放到 `deploy/nginx.conf` 指定的路径。将配置加入 Nginx，运行 `nginx -t` 后重载。两个域名经 Cloudflare 代理到 Nginx，SSL/TLS 模式使用完全（严格）。
 
-AI 审核默认关闭。启用、验证影子审核及切换自动放行的步骤见 [AI 友链审核](docs/ai-review.md)。
+AI 审核默认关闭。通过「管理台 → AI 设置」保存模型参数和启用状态。部署审核容器及验证影子审核的步骤见 [AI 友链审核](docs/ai-review.md)。
 
 ## API
 
@@ -104,6 +104,12 @@ AI 审核默认关闭。启用、验证影子审核及切换自动放行的步�
 | --- | --- | --- |
 | GET | `/api/v1/admin/applications` | 按 `status`、`limit` 和 `cursor` 查询申请，默认显示待审核 |
 | GET | `/api/v1/admin/links` | 按 `limit` 和 `cursor` 读取已发布友链及管理 ID |
+| GET | `/api/v1/admin/ai-settings` | 读取审核开关、当前模型及模型配置列表 |
+| PATCH | `/api/v1/admin/ai-settings` | 切换当前模型或设置审核开关 |
+| POST | `/api/v1/admin/ai-settings/models` | 新增模型配置 |
+| PATCH | `/api/v1/admin/ai-settings/models/{id}` | 修改指定模型配置 |
+| DELETE | `/api/v1/admin/ai-settings/models/{id}` | 删除指定模型配置 |
+| POST | `/api/v1/admin/ai-settings/test` | 测试模型草稿的连通性和结构化输出 |
 | GET | `/api/v1/admin/applications/{id}/ai-review` | 读取申请最近的 AI 审核任务和报告 |
 | POST | `/api/v1/admin/applications/{id}/ai-review` | 重新发起存疑申请的 AI 审核 |
 | POST | `/api/v1/admin/links` | 提交 FFLink 字段，可选填联系邮箱 `email`，直接发布并返回新友链 ID |

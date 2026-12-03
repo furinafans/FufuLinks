@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 import httpcore
 import httpx
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 
 from .browser import PageContent
 from .fetch import PublicNetwork, UnreadablePage, UnsafeTarget, fetch_html, normalize_url, page_path, site_host
@@ -40,7 +40,33 @@ REVIEW_RULES = """你为 FufuLinks 评估独立博客的公开页面样本。只
 用简洁中文总结，避免复述秘密或个人信息。不得添加输入里没有的页序号。"""
 
 
-class ReviewRequest(BaseModel):
+class ModelConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    provider: Literal["deepseek", "openai-compatible"]
+    baseUrl: str = Field(min_length=1, max_length=2048)
+    modelName: str = Field(min_length=1, max_length=120)
+    apiKey: SecretStr
+
+    @field_validator("baseUrl")
+    @classmethod
+    def verify_base_url(cls, value):
+        try:
+            url = httpx.URL(value)
+            if url.scheme != "https" or url.userinfo or url.query or url.fragment:
+                raise ValueError("Invalid HTTPS model endpoint")
+            return normalize_url(value).rstrip("/")
+        except (httpx.InvalidURL, UnsafeTarget) as error:
+            raise ValueError("Invalid HTTPS model endpoint") from error
+
+    @field_validator("apiKey")
+    @classmethod
+    def verify_key(cls, value):
+        if not re.fullmatch(r"[\x21-\x7E]{1,512}", value.get_secret_value()):
+            raise ValueError("Invalid provider key")
+        return value
+
+
+class ReviewInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     applicationId: int = Field(gt=0, le=9223372036854775807)
     taskId: str = Field(pattern=r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
@@ -48,6 +74,10 @@ class ReviewRequest(BaseModel):
     maxPages: int = Field(ge=1, le=3)
     pageTimeoutSeconds: int = Field(ge=1, le=30)
     taskTimeoutSeconds: int = Field(ge=2, le=180)
+
+
+class ReviewRequest(ReviewInput):
+    modelConfig: ModelConfig
 
 
 class ModelFinding(BaseModel):
@@ -89,7 +119,7 @@ class Sample:
 
 
 class State(TypedDict, total=False):
-    request: ReviewRequest
+    request: ReviewInput
     pages: list[Sample]
     findings: list[Finding]
     safe: bool

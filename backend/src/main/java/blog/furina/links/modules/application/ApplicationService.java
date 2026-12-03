@@ -9,6 +9,7 @@ import blog.furina.links.modules.link.LinkMapper;
 import blog.furina.links.modules.link.LinkSubmission;
 import blog.furina.links.modules.review.ai.AiReviewMapper;
 import blog.furina.links.modules.review.ai.AiReviewProperties;
+import blog.furina.links.modules.review.ai.AiModelSettingsService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,15 +26,18 @@ public class ApplicationService {
     private final CategoryService categoryService;
     private final AiReviewProperties ai;
     private final AiReviewMapper aiTasks;
+    private final AiModelSettingsService aiSettings;
 
     public ApplicationService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories,
-                              CategoryService categoryService, AiReviewProperties ai, AiReviewMapper aiTasks) {
+                              CategoryService categoryService, AiReviewProperties ai, AiReviewMapper aiTasks,
+                              AiModelSettingsService aiSettings) {
         this.applications = applications;
         this.links = links;
         this.categories = categories;
         this.categoryService = categoryService;
         this.ai = ai;
         this.aiTasks = aiTasks;
+        this.aiSettings = aiSettings;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -45,7 +49,7 @@ public class ApplicationService {
                 HttpUrls.validate(link.imgurl(), "imgurl"), link.desc().strip(), request.email());
 
         // 和成功申请一同提交预算，参数错误、重复申请与回滚都不消耗额度。
-        if (ai.enabled() && aiTasks.acceptSubmission(ai.submissionsPerMinute()) == 0) {
+        if (aiSettings.enabled() && aiTasks.acceptSubmission(ai.submissionsPerMinute()) == 0) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "当前申请较多，请稍后再提交");
         }
         // 先占用待审唯一键，再检查正式库，覆盖提交与审核同时发生的情况。
