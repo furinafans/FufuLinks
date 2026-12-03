@@ -23,16 +23,14 @@ public class DistributionService {
     private final CategoryMapper categories;
 
     public Page<FFLink> list(String category, Long cursor, int limit) {
-        // 公开游标沿用数字 ID，在同一个读取事务中以该 ID 查出排序权重。
-        int cursorWeight = cursor == null ? 0 : Objects.requireNonNullElse(links.findWeight(cursor), 0);
-        var page = Page.from(links.list(category, cursor, cursorWeight, limit + 1), limit, DistributionMapper.Row::id);
+        var page = publishedPage(category, cursor, limit);
         var groups = categoriesByLink(page.items());
         return new Page<>(page.items().stream().map(row -> toFFLink(row, groups.getOrDefault(row.id(), List.of())))
                 .toList(), page.nextCursor());
     }
 
     public Page<AdminLink> listForAdmin(Long cursor, int limit) {
-        var page = Page.from(links.listForAdmin(cursor, limit + 1), limit, DistributionMapper.Row::id);
+        var page = publishedPage(null, cursor, limit);
         var categoryGroups = categoriesByLink(page.items());
         return new Page<>(page.items().stream()
                 .map(row -> new AdminLink(row.id(), row.name(), row.url(), row.avatarUrl(), row.description(), row.weight(),
@@ -56,6 +54,12 @@ public class DistributionService {
 
     public long countPublished() {
         return links.countPublished();
+    }
+
+    private Page<DistributionMapper.Row> publishedPage(String category, Long cursor, int limit) {
+        // 管理列表与公开接口使用相同的排序，在同一个读事务中按游标 ID 获取排序权重。
+        int cursorWeight = cursor == null ? 0 : Objects.requireNonNullElse(links.findWeight(cursor), 0);
+        return Page.from(links.list(category, cursor, cursorWeight, limit + 1), limit, DistributionMapper.Row::id);
     }
 
     private static PublicCategory toCategory(CategoryMapper.LinkCategory row) {

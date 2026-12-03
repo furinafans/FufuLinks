@@ -56,7 +56,7 @@ pnpm dev
 
 - [友链目录](http://127.0.0.1:3000/) 可按标签浏览和分页。
 - [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
-- [FFLink API 文档](https://docs.furinafans.com/fufulinks) 提供 Firefly 接入、接口参数和分页示例。
+- [FFLink API 文档](https://docs.furinafans.com/fufulinks/) 提供 Firefly 接入、接口参数和分页示例。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
 - [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
 
@@ -75,7 +75,7 @@ AI 审核默认关闭。通过「管理台 → AI 设置」保存模型参数和
 
 ## API
 
-公开接口、Firefly 接入和管理接口见 [FFLink API 文档](https://docs.furinafans.com/fufulinks)。
+公开接口、Firefly 接入和管理接口见 [FFLink API 文档](https://docs.furinafans.com/fufulinks/)。
 
 ## 开源协议
 

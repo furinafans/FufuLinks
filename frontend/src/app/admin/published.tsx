@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/avatar";
 import { LinkForm, LinkWeightField } from "@/components/link-form";
@@ -16,12 +16,16 @@ export function PublishedPanel({ categories, notify, onExpired }: AdminActions &
   const { data, error } = useResource<Page<AdminPublishedLink>>(`admin/links${queryString({ cursor })}`, revision, onExpired);
   const reload = () => setRevision((value) => value + 1);
 
+  function refreshList(orderChanged: boolean) {
+    // 新增或调整权重后，原游标可能已移动，从首页重新读取排序结果。
+    if (orderChanged) setCursor(null);
+    reload();
+  }
+
   async function addLink(link: LinkSubmission, weight = 0) {
     await api<{ id: number }>("admin/links", { method: "POST", data: { ...link, weight } });
     setAdding(false);
-    // 新友链按 ID 倒序出现在第一页。
-    setCursor(null);
-    reload();
+    refreshList(true);
     notify(`「${link.title}」已发布。`);
   }
 
@@ -43,84 +47,45 @@ export function PublishedPanel({ categories, notify, onExpired }: AdminActions &
       {!data || data.items.length === 0
         ? <PanelFeedback error={error} onRetry={reload} empty={data ? "暂无已发布友链" : undefined} />
         : (
-          <div className="admin-list">
-            {data.items.map((item) => (
-              <article className="admin-item" key={item.id}>
-                <Avatar key={item.avatarUrl} src={item.avatarUrl} />
-                <div className="admin-item-main">
-                  <h3>{item.name}</h3>
-                  <SiteUrl value={item.url} />
-                  <p>{item.description}</p>
-                  {item.categories.length > 0 && <ul className="link-tags">
-                    {item.categories.map((category) => <li key={category.code}>{category.name}</li>)}
-                  </ul>}
-                  <div className="form-actions withdraw-start">
-                    <WeightEditor item={item} notify={(message) => { notify(message); reload(); }} onExpired={onExpired} />
-                    <Withdraw item={item} notify={(message) => { notify(message); reload(); }} onExpired={onExpired} />
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+          <ul className="published-list" role="list">
+            {data.items.map((item) => <PublishedRow key={item.id} item={item} onChange={refreshList}
+              notify={notify} onExpired={onExpired} />)}
+          </ul>
         )}
       <PanelPagination cursor={cursor} nextCursor={data?.nextCursor ?? null} onChange={setCursor} />
     </section>
   );
 }
 
-function WeightEditor({ item, notify, onExpired }: AdminActions & { item: AdminPublishedLink }) {
-  const [editing, setEditing] = useState(false);
+function PublishedRow({ item, notify, onExpired, onChange }: AdminActions & {
+  item: AdminPublishedLink;
+  onChange: (orderChanged: boolean) => void;
+}) {
+  const [action, setAction] = useState<"weight" | "withdraw" | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const editingWeight = action === "weight";
+  const actionId = `published-action-${item.id}`;
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const weight = Number(new FormData(event.currentTarget).get("weight"));
-    setPending(true);
+  function selectAction(next: typeof action) {
+    setAction((current) => current === next ? null : next);
     setError("");
-    try {
-      await api(`admin/links/${item.id}/weight`, { method: "PATCH", data: { weight } });
-      setEditing(false);
-      notify(`「${item.name}」的排序权重已更新。`);
-    } catch (error) {
-      setError(mutationError(error, onExpired));
-    } finally {
-      setPending(false);
-    }
   }
 
-  if (!editing) return <button type="button" className="button button-secondary button-small"
-    onClick={() => setEditing(true)}>编辑权重（{item.weight}）</button>;
-
-  return (
-    <form className="review-form" onSubmit={save}>
-      <LinkWeightField defaultValue={item.weight} disabled={pending} required />
-      {error && <p className="message error-message" role="alert">{error}</p>}
-      <div className="form-actions">
-        <button className="button button-primary button-small" type="submit" disabled={pending}>
-          {pending ? "正在保存…" : "保存权重"}
-        </button>
-        <button className="button button-secondary button-small" type="button" disabled={pending}
-          onClick={() => { setEditing(false); setError(""); }}>取消</button>
-      </div>
-    </form>
-  );
-}
-
-function Withdraw({ item, notify, onExpired }: AdminActions & { item: AdminPublishedLink }) {
-  const [confirm, setConfirm] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-
-  async function withdraw() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!action || pending) return;
+    const data = editingWeight ? { weight: Number(new FormData(event.currentTarget).get("weight")) } : undefined;
     setPending(true);
     setError("");
     try {
-      await api(`admin/links/${item.id}/withdraw`, { method: "POST" });
-      notify(`「${item.name}」已下架。`);
+      await api(`admin/links/${item.id}/${action}`, { method: editingWeight ? "PATCH" : "POST", data });
+      notify(editingWeight ? `「${item.name}」的排序权重已更新。` : `「${item.name}」已下架。`);
+      onChange(editingWeight);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
+      if (!editingWeight && error instanceof ApiError && error.status === 404) {
         notify("该友链已不在公开目录中。");
+        onChange(false);
       } else {
         setError(mutationError(error, onExpired));
       }
@@ -129,20 +94,50 @@ function Withdraw({ item, notify, onExpired }: AdminActions & { item: AdminPubli
     }
   }
 
-  if (!confirm) return <button type="button" className="button button-secondary button-small"
-    onClick={() => setConfirm(true)}>下架友链</button>;
-
   return (
-    <div className="withdraw-confirm">
-      <p>下架后，「{item.name}」将从公开目录移除。</p>
-      {error && <p className="message error-message" role="alert">{error}</p>}
-      <div className="form-actions">
-        <button type="button" className="button button-danger button-small" onClick={withdraw} disabled={pending}>
-          {pending ? "正在下架…" : "确认下架"}
+    <li className="published-row">
+      <div className="published-site">
+        <Avatar key={item.avatarUrl} src={item.avatarUrl} />
+        <div className="published-site-info">
+          <div className="published-site-name">
+            <h3>{item.name}</h3>
+            <span className="published-id" title="友链 ID">#{item.id}</span>
+          </div>
+          <div className="published-site-url" title={item.url}><SiteUrl value={item.url} /></div>
+        </div>
+      </div>
+      <div className="published-description">
+        <p>{item.description}</p>
+        {item.categories.length > 0 && <ul className="link-tags">
+          {item.categories.map(({ code, name }) => <li key={code}>{name}</li>)}
+        </ul>}
+      </div>
+      <div className="published-actions">
+        <button type="button" className="button button-secondary button-small published-weight" disabled={pending}
+          aria-label={`编辑权重（${item.weight}）`} aria-expanded={editingWeight} aria-controls={actionId}
+          onClick={() => selectAction("weight")}>
+          <Pencil size={13} aria-hidden />权重 <strong>{item.weight}</strong>
         </button>
         <button type="button" className="button button-secondary button-small" disabled={pending}
-          onClick={() => { setConfirm(false); setError(""); }}>取消</button>
+          aria-label="下架友链" aria-expanded={action === "withdraw"} aria-controls={actionId}
+          onClick={() => selectAction("withdraw")}>下架</button>
       </div>
-    </div>
+      <div id={actionId} className="published-action-panel" hidden={!action}>
+        {action && <form key={action} className={editingWeight ? "review-form" : "withdraw-confirm"} onSubmit={submit}>
+          {editingWeight
+            ? <LinkWeightField defaultValue={item.weight} disabled={pending} required />
+            : <p>下架后，「{item.name}」将从公开目录移除。</p>}
+          {error && <p className="message error-message" role="alert">{error}</p>}
+          <div className="form-actions">
+            <button className={`button button-small ${editingWeight ? "button-primary" : "button-danger"}`}
+              type="submit" disabled={pending}>
+              {editingWeight ? (pending ? "正在保存…" : "保存权重") : (pending ? "正在下架…" : "确认下架")}
+            </button>
+            <button className="button button-secondary button-small" type="button" disabled={pending}
+              onClick={() => selectAction(null)}>取消</button>
+          </div>
+        </form>}
+      </div>
+    </li>
   );
 }

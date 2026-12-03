@@ -3,6 +3,7 @@
 import { ArrowUpRight, Link2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { fufulinksDocsUrl } from "@/lib/documentation";
 
 export function Header() {
   const path = usePathname();
@@ -17,6 +18,7 @@ export function Header() {
           <Link href="/" aria-current={path === "/" ? "page" : undefined}>友链目录</Link>
           <Link href="/snapshot" aria-current={path === "/snapshot" ? "page" : undefined}>静态快照</Link>
           <Link href="/apply" aria-current={path === "/apply" ? "page" : undefined}>提交申请</Link>
+          <a href={fufulinksDocsUrl} className="site-docs-link">API 文档 <ArrowUpRight size={13} aria-hidden /></a>
         </nav>
         <Link href="/admin" className="staff-link" aria-current={path === "/admin" ? "page" : undefined}>
           <ShieldCheck size={16} aria-hidden />

@@ -29,16 +29,6 @@ public interface DistributionMapper {
     Integer findWeight(long id);
 
     @Select("""
-            <script>
-            SELECT l.id, l.name, l.url, l.avatar_url, l.description, l.weight
-            FROM link l WHERE l.status = 'PUBLISHED'
-            <if test="cursor != null"> AND l.id &lt; #{cursor}</if>
-            ORDER BY l.id DESC LIMIT #{limit}
-            </script>
-            """)
-    List<Row> listForAdmin(Long cursor, int limit);
-
-    @Select("""
             SELECT id, name, url, avatar_url, description, weight
             FROM link WHERE id = #{id} AND status = 'PUBLISHED'
             """)
