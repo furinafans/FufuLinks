@@ -25,6 +25,7 @@ export function rememberDeadline(value: number) {
 
 export async function queryAllLinks(signal: AbortSignal, onProgress: (size: number) => void): Promise<FFLink[]> {
   const links: FFLink[] = [];
+  const seenCursors = new Set<string>();
   let cursor: string | undefined;
   do {
     const response = await fetch(`/api/public/links${queryString({ limit: 100, cursor })}`, {
@@ -35,10 +36,11 @@ export async function queryAllLinks(signal: AbortSignal, onProgress: (size: numb
     const batch = readFFLinks(await response.json());
     const rawCursor = response.headers.get("X-Next-Cursor");
     const next = pageCursor(rawCursor);
-    // 分页按 ID 倒序，重复或倒退的游标会产生不完整快照。
-    if (rawCursor !== null && (!next || !batch.length || (cursor && BigInt(next) >= BigInt(cursor)))) {
+    // 权重排序下 ID 可能增大，按游标是否重复判断分页循环。
+    if (rawCursor !== null && (!next || !batch.length || seenCursors.has(next))) {
       throw new Error("友链分页游标无效。");
     }
+    if (next) seenCursors.add(next);
     links.push(...batch);
     onProgress(links.length);
     cursor = next;

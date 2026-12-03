@@ -17,6 +17,10 @@ public interface LinkMapper extends BaseMapper<Link> {
             """)
     void recordManualCreation(long linkId, long adminId, String email);
 
+    // 限制在已发布的友链，和下架操作并发时由数据库检查当前状态。
+    @Update("UPDATE link SET weight = #{weight} WHERE id = #{id} AND status = 'PUBLISHED'")
+    int updateWeight(long id, int weight);
+
     @Update("""
             UPDATE link SET status = 'WITHDRAWN', withdrawn_at = CURRENT_TIMESTAMP(6)
             WHERE id = #{id} AND status = 'PUBLISHED'

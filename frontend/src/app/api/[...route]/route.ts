@@ -15,6 +15,7 @@ const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "POST", path: /^ai-settings\/test$/ },
   { method: "GET", path: /^links$/ },
   { method: "POST", path: /^links$/ },
+  { method: "PATCH", path: /^links\/[1-9]\d*\/weight$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/decision$/ },
   { method: "GET", path: /^applications\/[1-9]\d*\/ai-review$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/ai-review$/ },

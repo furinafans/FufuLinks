@@ -11,13 +11,15 @@ type LinkFormProps = {
   description: string;
   submitLabel: string;
   emailHint: string;
-  onSubmit: (input: LinkSubmission) => Promise<void>;
+  allowWeight?: boolean;
+  onSubmit: (input: LinkSubmission, weight?: number) => Promise<void>;
   onCancel?: () => void;
   formatError?: (error: unknown) => string;
 };
 
 export function LinkForm({
-  categories, heading, description: intro, submitLabel, emailHint, onSubmit, onCancel, formatError = errorMessage,
+  categories, heading, description: intro, submitLabel, emailHint, allowWeight = false, onSubmit, onCancel,
+  formatError = errorMessage,
 }: LinkFormProps) {
   const id = useId();
   const [description, setDescription] = useState("");
@@ -49,7 +51,8 @@ export function LinkForm({
     }
     setPending(true);
     try {
-      await onSubmit(input);
+      // 权重仅由启用该字段的管理员表单提交，留空沿用 0。
+      await onSubmit(input, allowWeight ? Number(form.get("weight")) : undefined);
     } catch (error) {
       setError(formatError(error));
     } finally {
@@ -103,6 +106,7 @@ export function LinkForm({
           aria-describedby={`${id}-email-hint`} />
         <p id={`${id}-email-hint`} className="optional">{emailHint}</p>
       </div>
+      {allowWeight && <LinkWeightField defaultValue={0} disabled={pending} />}
       {error && <p className="message error-message" role="alert">{error}</p>}
       <div className="form-actions">
         <button className="button button-primary submit-button" type="submit" disabled={pending}>
@@ -112,5 +116,21 @@ export function LinkForm({
           onClick={onCancel}>取消</button>}
       </div>
     </form>
+  );
+}
+
+export function LinkWeightField({ defaultValue, disabled, required }: {
+  defaultValue: number;
+  disabled?: boolean;
+  required?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>排序权重</label>
+      <input id={id} name="weight" type="number" step={1} min={-2_147_483_648} max={2_147_483_647}
+        defaultValue={defaultValue} aria-describedby={`${id}-hint`} disabled={disabled} required={required} />
+      <p id={`${id}-hint`} className="optional">数值越大，公开目录排序越靠前。</p>
+    </div>
   );
 }

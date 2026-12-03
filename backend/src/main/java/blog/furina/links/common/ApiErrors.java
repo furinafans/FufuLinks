@@ -35,7 +35,8 @@ public class ApiErrors {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "请求字段校验失败");
         problem.setProperty("errors", exception.getFieldErrors().stream()
                 // 提交请求内部复用 FFLink 的校验，响应字段名仍对应扁平的请求体。
-                .map(error -> new FieldError(error.getField().replaceFirst("^link\\.", ""), error.getDefaultMessage()))
+                .map(error -> new FieldError(error.getField().replaceFirst("^(?:submission\\.(?:link\\.)?|link\\.)", ""),
+                        error.getDefaultMessage()))
                 .toList());
         return problem;
     }

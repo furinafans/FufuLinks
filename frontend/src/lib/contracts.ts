@@ -20,6 +20,7 @@ export type AdminPublishedLink = {
   url: string;
   avatarUrl: string;
   description: string;
+  weight: number;
   categories: Category[];
 };
 

@@ -18,7 +18,7 @@ public record LinkSubmission(
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static LinkSubmission fromJson(Map<String, Object> fields) {
-        // 申请和手动新增都接收扁平请求体，协议字段交由 FFLink 严格解析。
+        // 复用扁平的友链和联系邮箱格式，协议字段交由 FFLink 严格解析。
         var linkFields = new HashMap<>(fields);
         Object email = linkFields.remove("email");
         if (email != null && !(email instanceof String)) {

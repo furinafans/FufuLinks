@@ -57,8 +57,9 @@ public class ReviewService {
     }
 
     private long publish(ApplicationMapper.ReviewCandidate application, List<String> categorySlugs) {
+        // 申请通过审核时统一以权重 0 发布，管理员可在发布后调整。
         var link = new Link(application.name(), application.url(), application.urlHash(),
-                application.avatarUrl(), application.description());
+                application.avatarUrl(), application.description(), 0);
         // 审核未指定标签时沿用投稿选项。审核者可以传入空列表来清除标签。
         var categoryIds = categorySlugs == null
                 ? categories.listForApplications(List.of(application.id())).stream()

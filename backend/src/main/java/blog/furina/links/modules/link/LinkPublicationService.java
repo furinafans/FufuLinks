@@ -17,13 +17,13 @@ public class LinkPublicationService {
     private final CategoryService categoryService;
 
     @Transactional
-    public long createManually(LinkSubmission request, long adminId) {
+    public long createManually(LinkSubmission request, int weight, long adminId) {
         var input = request.link();
         String url = HttpUrls.validate(input.siteurl(), "siteurl");
         var link = new Link(input.title().strip(), url, HttpUrls.fingerprint(url),
-                HttpUrls.validate(input.imgurl(), "imgurl"), input.desc().strip());
+                HttpUrls.validate(input.imgurl(), "imgurl"), input.desc().strip(), weight);
         long linkId = publish(link, categoryService.resolveCodes(input.tags()));
-        // 录入的邮箱随操作记录入库，正式友链只保存供分发的站点信息。
+        // 录入的邮箱只随管理员操作记录入库。
         links.recordManualCreation(linkId, adminId, request.email());
         return linkId;
     }

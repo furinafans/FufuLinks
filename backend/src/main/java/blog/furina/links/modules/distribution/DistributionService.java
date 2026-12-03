@@ -7,6 +7,7 @@ import blog.furina.links.modules.category.CategoryMapper;
 import blog.furina.links.protocol.FFLink;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,17 +23,19 @@ public class DistributionService {
     private final CategoryMapper categories;
 
     public Page<FFLink> list(String category, Long cursor, int limit) {
-        var page = Page.from(links.list(category, cursor, limit + 1), limit, DistributionMapper.Row::id);
+        // 公开游标沿用数字 ID，在同一个读取事务中以该 ID 查出排序权重。
+        int cursorWeight = cursor == null ? 0 : Objects.requireNonNullElse(links.findWeight(cursor), 0);
+        var page = Page.from(links.list(category, cursor, cursorWeight, limit + 1), limit, DistributionMapper.Row::id);
         var groups = categoriesByLink(page.items());
         return new Page<>(page.items().stream().map(row -> toFFLink(row, groups.getOrDefault(row.id(), List.of())))
                 .toList(), page.nextCursor());
     }
 
     public Page<AdminLink> listForAdmin(Long cursor, int limit) {
-        var page = Page.from(links.list(null, cursor, limit + 1), limit, DistributionMapper.Row::id);
+        var page = Page.from(links.listForAdmin(cursor, limit + 1), limit, DistributionMapper.Row::id);
         var categoryGroups = categoriesByLink(page.items());
         return new Page<>(page.items().stream()
-                .map(row -> new AdminLink(row.id(), row.name(), row.url(), row.avatarUrl(), row.description(),
+                .map(row -> new AdminLink(row.id(), row.name(), row.url(), row.avatarUrl(), row.description(), row.weight(),
                         categoryGroups.getOrDefault(row.id(), List.of())))
                 .toList(), page.nextCursor());
     }
@@ -75,7 +78,7 @@ public class DistributionService {
                 HttpUrls.withLowercaseScheme(row.url()), tags.stream().map(PublicCategory::code).toList());
     }
 
-    public record AdminLink(long id, String name, String url, String avatarUrl, String description,
+    public record AdminLink(long id, String name, String url, String avatarUrl, String description, int weight,
                             List<PublicCategory> categories) {}
 
     public record PublicCategory(String code, String name) {}
