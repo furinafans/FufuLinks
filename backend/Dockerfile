@@ -1,6 +1,7 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
-COPY pom.xml ./
+# 保留 Lombok 的注解复制配置，使 Spring 能注入生成构造器的 @Value 参数。
+COPY pom.xml lombok.config ./
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp package
 
