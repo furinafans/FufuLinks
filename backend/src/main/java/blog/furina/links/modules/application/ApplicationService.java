@@ -13,12 +13,14 @@ import blog.furina.links.modules.review.ai.AiModelSettingsService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class ApplicationService {
     private final ApplicationMapper applications;
     private final LinkMapper links;
@@ -27,18 +29,6 @@ public class ApplicationService {
     private final AiReviewProperties ai;
     private final AiReviewMapper aiTasks;
     private final AiModelSettingsService aiSettings;
-
-    public ApplicationService(ApplicationMapper applications, LinkMapper links, CategoryMapper categories,
-                              CategoryService categoryService, AiReviewProperties ai, AiReviewMapper aiTasks,
-                              AiModelSettingsService aiSettings) {
-        this.applications = applications;
-        this.links = links;
-        this.categories = categories;
-        this.categoryService = categoryService;
-        this.ai = ai;
-        this.aiTasks = aiTasks;
-        this.aiSettings = aiSettings;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public long submit(LinkSubmission request) {

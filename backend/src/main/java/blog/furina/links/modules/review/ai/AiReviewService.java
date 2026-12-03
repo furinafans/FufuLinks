@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
+@RequiredArgsConstructor
 public class AiReviewService {
     private final AiReviewProperties properties;
     private final ApplicationMapper applications;
@@ -25,16 +27,6 @@ public class AiReviewService {
     private final ReviewService reviews;
     private final ObjectMapper json;
     private final AiModelSettingsService settings;
-
-    public AiReviewService(AiReviewProperties properties, ApplicationMapper applications, AiReviewMapper tasks,
-                           ReviewService reviews, ObjectMapper json, AiModelSettingsService settings) {
-        this.properties = properties;
-        this.applications = applications;
-        this.tasks = tasks;
-        this.reviews = reviews;
-        this.json = json;
-        this.settings = settings;
-    }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Work claim() {

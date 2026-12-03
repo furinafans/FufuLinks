@@ -3,5 +3,6 @@
     "npm.exclude": ["**/.next", "**/.next/**"],
     "files.exclude": {
         "**/.next": true
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "automatic"
 }

@@ -12,25 +12,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
+@RequiredArgsConstructor
 public class AiReviewClient {
     private final AiReviewProperties properties;
     private final ObjectMapper json;
     private final Validator validator;
     private final AiModelSettingsService settings;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-
-    public AiReviewClient(AiReviewProperties properties, ObjectMapper json, Validator validator,
-                          AiModelSettingsService settings) {
-        this.properties = properties;
-        this.json = json;
-        this.validator = validator;
-        this.settings = settings;
-    }
 
     AiReviewReport review(AiReviewService.Work work) throws InterruptedException {
         try {

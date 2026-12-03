@@ -9,12 +9,14 @@ import blog.furina.links.modules.link.Link;
 import blog.furina.links.modules.link.LinkPublicationService;
 import blog.furina.links.modules.review.ai.AiReviewMapper;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class ReviewService {
     private final ApplicationMapper applications;
     private final LinkPublicationService publication;
@@ -22,16 +24,6 @@ public class ReviewService {
     private final CategoryService categoryService;
     private final ReviewMapper records;
     private final AiReviewMapper aiTasks;
-
-    public ReviewService(ApplicationMapper applications, LinkPublicationService publication, CategoryMapper categories,
-                         CategoryService categoryService, ReviewMapper records, AiReviewMapper aiTasks) {
-        this.applications = applications;
-        this.publication = publication;
-        this.categories = categories;
-        this.categoryService = categoryService;
-        this.records = records;
-        this.aiTasks = aiTasks;
-    }
 
     @Transactional
     public Result review(long id, long adminId, Decision decision, String note, List<String> categorySlugs) {

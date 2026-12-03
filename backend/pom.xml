@@ -16,6 +16,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- 覆盖 Boot 管理的版本，优先使用本地仓库已缓存的 Lombok。 -->
+        <lombok.version>1.18.46</lombok.version>
         <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
         <sa-token.version>1.46.0</sa-token.version>
         <!-- 本机 MySQL 8.0 与正式计划的 8.4 均在此驱动的支持范围内。 -->
@@ -62,14 +64,40 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
     </dependencies>
 
     <build>
         <finalName>fufulinks</finalName>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
             </plugin>
         </plugins>
     </build>

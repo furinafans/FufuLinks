@@ -6,12 +6,12 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -19,17 +19,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class AiKeyCipher {
     private static final int KEY_BYTES = 32;
     private static final int NONCE_BYTES = 12;
     private static final String PURPOSE = "fufulinks:ai-api-key:v1";
+    private final AiReviewProperties properties;
     private final SecureRandom random = new SecureRandom();
-    private final Path keyFile;
     private SecretKeySpec loadedKey;
-
-    public AiKeyCipher(AiReviewProperties properties) {
-        keyFile = properties.settingsKeyFile().toAbsolutePath().normalize();
-    }
 
     byte[] encrypt(String value, String provider, String baseUrl) {
         try {
@@ -68,6 +65,7 @@ public class AiKeyCipher {
 
     private synchronized SecretKeySpec loadKey(boolean create) throws IOException {
         if (loadedKey != null) return loadedKey;
+        var keyFile = properties.settingsKeyFile().toAbsolutePath().normalize();
         var parent = keyFile.getParent();
         if (create) Files.createDirectories(parent);
         // 同一部署共享持久化密钥文件，锁住首次生成，避免各进程生成不同密钥。

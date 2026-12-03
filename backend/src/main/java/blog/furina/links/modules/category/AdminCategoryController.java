@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,12 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin/categories")
+@RequiredArgsConstructor
 public class AdminCategoryController {
     private final CategoryMapper categories;
-
-    public AdminCategoryController(CategoryMapper categories) {
-        this.categories = categories;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

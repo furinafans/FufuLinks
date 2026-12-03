@@ -1,36 +1,34 @@
 package blog.furina.links.modules.review.ai;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class AiReviewScheduler {
-    private static final Logger LOG = LoggerFactory.getLogger(AiReviewScheduler.class);
     private final AiReviewProperties properties;
     private final AiReviewService tasks;
     private final AiReviewClient client;
-    private final ThreadPoolExecutor workers;
-    private final Semaphore capacity;
     private final AiModelSettingsService settings;
+    private Semaphore capacity;
+    private ThreadPoolExecutor workers;
 
-    public AiReviewScheduler(AiReviewProperties properties, AiReviewService tasks, AiReviewClient client,
-                             AiModelSettingsService settings) {
-        this.properties = properties;
-        this.tasks = tasks;
-        this.client = client;
-        this.settings = settings;
+    @PostConstruct
+    void start() {
         int size = properties.concurrency();
-        this.capacity = new Semaphore(size);
-        this.workers = new ThreadPoolExecutor(size, size, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(size),
+        capacity = new Semaphore(size);
+        workers = new ThreadPoolExecutor(size, size, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(size),
                 Thread.ofPlatform().name("ai-review-", 0).factory());
     }
 
@@ -67,7 +65,7 @@ public class AiReviewScheduler {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException exception) {
-            LOG.warn("AI 审核任务执行中断，将通过租约恢复（{}）", exception.getClass().getSimpleName());
+            log.warn("AI 审核任务执行中断，将通过租约恢复（{}）", exception.getClass().getSimpleName());
         } finally {
             capacity.release();
         }

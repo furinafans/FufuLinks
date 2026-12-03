@@ -3,7 +3,9 @@ package blog.furina.links.modules.link;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
 
+@Data
 @TableName("link")
 public class Link {
     @TableId(type = IdType.AUTO)
@@ -20,9 +22,5 @@ public class Link {
         this.urlHash = urlHash;
         this.avatarUrl = avatarUrl;
         this.description = description;
-    }
-
-    public Long getId() {
-        return id;
     }
 }

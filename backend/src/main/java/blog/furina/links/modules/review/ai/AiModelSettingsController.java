@@ -1,6 +1,9 @@
 package blog.furina.links.modules.review.ai;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,14 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin/ai-settings")
+@RequiredArgsConstructor
 public class AiModelSettingsController {
     private final AiModelSettingsService service;
     private final AiReviewClient client;
-
-    public AiModelSettingsController(AiModelSettingsService service, AiReviewClient client) {
-        this.service = service;
-        this.client = client;
-    }
 
     @GetMapping
     public ResponseEntity<AiModelSettingsService.View> read() {
@@ -41,14 +40,14 @@ public class AiModelSettingsController {
     }
 
     @PatchMapping("/models/{id}")
-    public ResponseEntity<AiModelSettingsService.View> updateProfile(@PathVariable long id,
+    public ResponseEntity<AiModelSettingsService.View> updateProfile(@PathVariable @Positive long id,
             @Valid @RequestBody AiModelSettingsService.Draft draft) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.updateProfile(id, draft));
     }
 
     @DeleteMapping("/models/{id}")
-    public ResponseEntity<AiModelSettingsService.View> deleteProfile(@PathVariable long id,
-            @RequestParam long revision, @RequestParam long settingsRevision) {
+    public ResponseEntity<AiModelSettingsService.View> deleteProfile(@PathVariable @Positive long id,
+            @RequestParam @PositiveOrZero long revision, @RequestParam @PositiveOrZero long settingsRevision) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(service.deleteProfile(id, revision, settingsRevision));
     }

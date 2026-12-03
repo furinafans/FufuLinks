@@ -8,21 +8,18 @@ import blog.furina.links.protocol.FFLink;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class DistributionService {
     private final DistributionMapper links;
     private final CategoryMapper categories;
-
-    public DistributionService(DistributionMapper links, CategoryMapper categories) {
-        this.links = links;
-        this.categories = categories;
-    }
 
     public Page<FFLink> list(String category, Long cursor, int limit) {
         var page = Page.from(links.list(category, cursor, limit + 1), limit, DistributionMapper.Row::id);

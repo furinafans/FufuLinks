@@ -2,6 +2,7 @@ package blog.furina.links.modules.application;
 
 import blog.furina.links.modules.link.LinkSubmission;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,12 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/applications")
+@RequiredArgsConstructor
 public class ApplicationController {
     private final ApplicationService applications;
-
-    public ApplicationController(ApplicationService applications) {
-        this.applications = applications;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

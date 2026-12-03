@@ -9,6 +9,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @RestControllerAdvice
 // 优先保留字段级校验信息，Spring Boot 的默认 ProblemDetail 只返回通用错误。
@@ -41,6 +42,12 @@ public class ApiErrors {
 
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail handleInvalidParameters() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "请求参数超出允许范围");
+    }
+
+    // Spring 6.1 起路径变量和请求参数上的约束不再抛 ConstraintViolationException。
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    ProblemDetail handleInvalidMethodParameters() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "请求参数超出允许范围");
     }
 

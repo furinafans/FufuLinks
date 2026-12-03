@@ -4,21 +4,17 @@ import blog.furina.links.common.HttpUrls;
 import blog.furina.links.modules.category.CategoryMapper;
 import blog.furina.links.modules.category.CategoryService;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class LinkPublicationService {
     private final LinkMapper links;
     private final CategoryMapper categories;
     private final CategoryService categoryService;
-
-    public LinkPublicationService(LinkMapper links, CategoryMapper categories, CategoryService categoryService) {
-        this.links = links;
-        this.categories = categories;
-        this.categoryService = categoryService;
-    }
 
     @Transactional
     public long createManually(LinkSubmission request, long adminId) {

@@ -3,6 +3,7 @@ package blog.furina.links.modules.admin;
 import blog.furina.links.common.ApiException;
 import cn.dev33.satoken.stp.StpUtil;
 import java.nio.charset.StandardCharsets;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -11,20 +12,15 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class AdminAuth implements ApplicationRunner {
     private final AdminMapper admins;
+    @Value("${fufulinks.admin.username}")
     private final String bootstrapUsername;
+    @Value("${fufulinks.admin.password}")
     private final String bootstrapPassword;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final String dummyHash = encoder.encode("invalid-account");
-
-    public AdminAuth(AdminMapper admins,
-                     @Value("${fufulinks.admin.username}") String bootstrapUsername,
-                     @Value("${fufulinks.admin.password}") String bootstrapPassword) {
-        this.admins = admins;
-        this.bootstrapUsername = bootstrapUsername;
-        this.bootstrapPassword = bootstrapPassword;
-    }
 
     @Override
     public void run(ApplicationArguments args) {

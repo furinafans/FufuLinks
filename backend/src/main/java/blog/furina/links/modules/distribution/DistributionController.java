@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,14 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class DistributionController {
     public static final String NEXT_CURSOR_HEADER = "X-Next-Cursor";
 
     private final DistributionService distribution;
-
-    public DistributionController(DistributionService distribution) {
-        this.distribution = distribution;
-    }
 
     @GetMapping("/links")
     public ResponseEntity<List<FFLink>> list(

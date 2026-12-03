@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin")
+@RequiredArgsConstructor
 public class AdminReviewController {
     private final ApplicationService applications;
     private final LinkMapper links;
@@ -38,17 +40,6 @@ public class AdminReviewController {
     private final DistributionService distribution;
     private final LinkPublicationService publication;
     private final AiReviewService aiReviews;
-
-    public AdminReviewController(ApplicationService applications, LinkMapper links, ReviewService reviews,
-                                 DistributionService distribution, LinkPublicationService publication,
-                                 AiReviewService aiReviews) {
-        this.applications = applications;
-        this.links = links;
-        this.reviews = reviews;
-        this.distribution = distribution;
-        this.publication = publication;
-        this.aiReviews = aiReviews;
-    }
 
     @GetMapping("/applications")
     public Page<ApplicationService.ApplicationSummary> list(

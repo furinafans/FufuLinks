@@ -11,22 +11,17 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class AiModelSettingsService {
     private final AiModelSettingsMapper settings;
     private final AiKeyCipher cipher;
     private final AiReviewProperties infrastructure;
-
-    public AiModelSettingsService(AiModelSettingsMapper settings, AiKeyCipher cipher,
-                                  AiReviewProperties infrastructure) {
-        this.settings = settings;
-        this.cipher = cipher;
-        this.infrastructure = infrastructure;
-    }
 
     public boolean enabled() {
         return infrastructure.configured() && settings.enabled();
