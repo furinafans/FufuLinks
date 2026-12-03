@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Braces, Clipboard, Downl
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { fufulinksDocsUrl } from "@/lib/documentation";
 import { exportFireflyConfig } from "@/lib/firefly";
 import {
   COOLDOWN_KEY, QUERY_COOLDOWN_MS, loadSnapshot, queryAllLinks, rememberDeadline, saveSnapshot,
@@ -173,9 +174,9 @@ export function SnapshotWorkspace() {
           <div>
             <h2 id="dynamic-mode">动态订阅</h2>
             <p>博客通过 FFLink API 持续读取公共目录。</p>
-            <Link className="back-link" href="/docs">
+            <a className="back-link" href={fufulinksDocsUrl}>
               <BookOpen size={15} aria-hidden />查看 FFLink API 文档
-            </Link>
+            </a>
           </div>
         </section>
         <section className="surface snapshot-mode" aria-labelledby="static-mode">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Header } from "@/components/header";
+import { fufulinksDocsUrl } from "@/lib/documentation";
 import "@fontsource-variable/manrope";
 import "@fontsource/noto-serif-sc/600.css";
 import "./globals.css";
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/">友链目录</Link>
               <Link href="/snapshot">静态快照</Link>
               <Link href="/apply">提交申请</Link>
-              <Link href="/docs">API 文档</Link>
+              <a href={fufulinksDocsUrl}>API 文档</a>
             </nav>
           </div>
         </footer>

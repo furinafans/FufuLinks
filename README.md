@@ -8,7 +8,7 @@
 
 FFLink 是 Firefly Links 的缩写，名称和字段设计源自 XiaYe（CuteLeaf）开发的 Firefly（流萤）Astro 博客模板的友链配置格式。 [Firefly 上游仓库](https://github.com/CuteLeaf/Firefly)
 
-FFLink 定义了独立于数据库与博客框架的友链格式。 [FFLink JSON Schema](schema/fflink.schema.json)
+FFLink 定义了独立于数据库与博客框架的友链格式。 [FFLink JSON Schema](https://docs.furinafans.com/fufulinks/schema/fflink.schema.json)
 
 ```json
 {
@@ -56,7 +56,7 @@ pnpm dev
 
 - [友链目录](http://127.0.0.1:3000/) 可按标签浏览和分页。
 - [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
-- [FFLink API 文档](https://furina.blog/docs) 提供 Firefly 接入、接口参数和分页示例。
+- [FFLink API 文档](https://docs.furinafans.com/fufulinks) 提供 Firefly 接入、接口参数和分页示例。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
 - [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
 
@@ -75,63 +75,7 @@ AI 审核默认关闭。通过「管理台 → AI 设置」保存模型参数和
 
 ## API
 
-公开接口及投稿格式见 [OpenAPI 契约](docs/openapi.yaml)。`GET /api/v1/links` 的响应体是 `FFLink[]`，可以直接保存为 JSON。列表按友链 ID 倒序，`limit` 默认为 20、最大为 100。`category` 查询参数匹配 `tags` 中的任一标签编码。
-
-还有下一页时，响应带有 `X-Next-Cursor`，将该值放入下次请求的 `cursor` 并沿用原筛选条件。最后一页省略该响应头。
-
-| 方法 | 路径 | 行为 |
-| --- | --- | --- |
-| GET | `/api/v1/links` | 分页读取已发布友链 |
-| GET | `/api/v1/links/{id}` | 读取已发布友链详情 |
-| GET | `/api/v1/categories` | 读取标签定义 |
-| GET | `/api/v1/stats` | 读取已发布友链数量 |
-| POST | `/api/v1/applications` | 提交申请并获得待审核回执，可选填联系邮箱 `email` |
-
-联系邮箱格式须有效，最多 254 个字符。空值按未填写保存，申请邮箱仅用于申请记录。
-
-### 友链分发
-
-- **动态订阅**通过公开 API 读取当前已发布的 FFLink。获取完整目录时按 `X-Next-Cursor` 翻页。
-- **静态快照**在网页点击「查询全部友链」后读取所有分页，同一浏览器每 30 秒可发起一次完整查询。成功的结果存于浏览器的 IndexedDB，分页失败时保留上次结果。勾选要保留的站点，再导出并复制配置即可。
-
-静态快照在浏览器里生成 Firefly 的 `friendsConfig` 声明。导出保留 FFLink 字段，缺省的 `tags` 使用空数组，并补上 `weight: 0` 与 `enabled: true`。复制后替换 Firefly 的 `src/config/friendsConfig.ts` 中对应的声明。
-
-### 管理接口
-
-`POST /api/v1/admin/login` 接收 `username` 和 `password`，返回 `token` 和 `expiresIn`。后续管理操作携带 `Authorization: Bearer <token>`。
-
-| 方法 | 路径 | 行为 |
-| --- | --- | --- |
-| GET | `/api/v1/admin/applications` | 按 `status`、`limit` 和 `cursor` 查询申请，默认显示待审核 |
-| GET | `/api/v1/admin/links` | 按 `limit` 和 `cursor` 读取已发布友链及管理 ID |
-| GET | `/api/v1/admin/ai-settings` | 读取审核开关、当前模型及模型配置列表 |
-| PATCH | `/api/v1/admin/ai-settings` | 切换当前模型或设置审核开关 |
-| POST | `/api/v1/admin/ai-settings/models` | 新增模型配置 |
-| PATCH | `/api/v1/admin/ai-settings/models/{id}` | 修改指定模型配置 |
-| DELETE | `/api/v1/admin/ai-settings/models/{id}` | 删除指定模型配置 |
-| POST | `/api/v1/admin/ai-settings/test` | 测试模型草稿的连通性和结构化输出 |
-| GET | `/api/v1/admin/applications/{id}/ai-review` | 读取申请最近的 AI 审核任务和报告 |
-| POST | `/api/v1/admin/applications/{id}/ai-review` | 重新发起存疑申请的 AI 审核 |
-| POST | `/api/v1/admin/links` | 提交 FFLink 字段，可选填联系邮箱 `email`，直接发布并返回新友链 ID |
-| POST | `/api/v1/admin/applications/{id}/decision` | 提交 `APPROVE` 或 `REJECT`，可附审核备注，通过时可分配标签 |
-| POST | `/api/v1/admin/categories` | 用 `slug` 和 `name` 创建标签 |
-| PATCH | `/api/v1/admin/categories/{slug}` | 修改标签 `name` |
-| POST | `/api/v1/admin/links/{id}/withdraw` | 下架已发布友链 |
-| POST | `/api/v1/admin/logout` | 结束当前登录会话 |
-
-管理员手动录入的邮箱也校验格式和 254 字符上限，仅保存于新增操作记录。
-
-审核请求示例：
-
-```json
-{
-  "decision": "APPROVE",
-  "note": "审核通过",
-  "categories": ["technology"]
-}
-```
-
-审核通过时，未指定 `categories` 会沿用申请中选择的标签。显式提供空数组会按无标签发布。申请状态、正式友链、标签关联与审核记录在同一事务提交。审核失败可以修正请求后重试，已处理的申请会返回 `409`。
+公开接口、Firefly 接入和管理接口见 [FFLink API 文档](https://docs.furinafans.com/fufulinks)。
 
 ## 开源协议
 
