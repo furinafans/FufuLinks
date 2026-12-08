@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/avatar";
 import { LinkForm, LinkWeightField } from "@/components/link-form";
@@ -13,13 +13,22 @@ export function PublishedPanel({ categories, notify, onExpired }: AdminActions &
   const [cursor, setCursor] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
   const [adding, setAdding] = useState(false);
-  const { data, error } = useResource<Page<AdminPublishedLink>>(`admin/links${queryString({ cursor })}`, revision, onExpired);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const path = `admin/links${queryString({ cursor, query })}`;
+  const { data, error } = useResource<Page<AdminPublishedLink>>(path, revision, onExpired);
   const reload = () => setRevision((value) => value + 1);
 
-  function refreshList(orderChanged: boolean) {
-    // 新增或调整权重后，原游标可能已移动，从首页重新读取排序结果。
-    if (orderChanged) setCursor(null);
+  function refreshList(resetCursor: boolean) {
+    // 排序或筛选结果变化后，回到第一页以免游标跳过新的匹配项。
+    if (resetCursor) setCursor(null);
     reload();
+  }
+
+  function searchLinks(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCursor(null);
+    setQuery(search.trim());
   }
 
   async function addLink(link: LinkSubmission, weight = 0) {
@@ -44,11 +53,26 @@ export function PublishedPanel({ categories, notify, onExpired }: AdminActions &
           emailHint="选填，供管理员联系站长，仅保存在录入记录中。"
           onSubmit={addLink} onCancel={() => setAdding(false)} formatError={(error) => mutationError(error, onExpired)} />}
       </div>
+      <form className="published-search" role="search" aria-label="搜索已发布友链" onSubmit={searchLinks}>
+        <div className="field">
+          <label htmlFor="published-query">查找友链</label>
+          <input id="published-query" type="search" placeholder="站点名称、网址或 ID" maxLength={2048}
+            value={search} onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <button type="submit" className="button button-secondary button-small"><Search size={15} aria-hidden />搜索</button>
+        {query && <button type="button" className="button button-secondary button-small" onClick={() => {
+          setSearch("");
+          setQuery("");
+          setCursor(null);
+        }}>清除</button>}
+      </form>
       {!data || data.items.length === 0
-        ? <PanelFeedback error={error} onRetry={reload} empty={data ? "暂无已发布友链" : undefined} />
+        ? <PanelFeedback error={error} onRetry={reload}
+          empty={data ? (query ? "未找到匹配的友链" : "暂无已发布友链") : undefined} />
         : (
           <ul className="published-list" role="list">
-            {data.items.map((item) => <PublishedRow key={item.id} item={item} onChange={refreshList}
+            {data.items.map((item) => <PublishedRow key={item.id} item={item} categories={categories}
+              onChange={(resetCursor) => refreshList(resetCursor || !!query || data.items.length === 1)}
               notify={notify} onExpired={onExpired} />)}
           </ul>
         )}
@@ -57,19 +81,34 @@ export function PublishedPanel({ categories, notify, onExpired }: AdminActions &
   );
 }
 
-function PublishedRow({ item, notify, onExpired, onChange }: AdminActions & {
+function PublishedRow({ item, categories, notify, onExpired, onChange }: AdminActions & {
   item: AdminPublishedLink;
-  onChange: (orderChanged: boolean) => void;
+  categories?: Category[];
+  onChange: (resetCursor: boolean) => void;
 }) {
-  const [action, setAction] = useState<"weight" | "withdraw" | null>(null);
+  const [action, setAction] = useState<"edit" | "weight" | "withdraw" | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const editingWeight = action === "weight";
+  const editing = action === "edit";
   const actionId = `published-action-${item.id}`;
+  const linkPath = `admin/links/${item.id}`;
 
   function selectAction(next: typeof action) {
     setAction((current) => current === next ? null : next);
     setError("");
+  }
+
+  async function updateLink(link: LinkSubmission, weight = item.weight) {
+    setPending(true);
+    try {
+      await api(linkPath, { method: "PUT", data: { ...link, weight } });
+      setAction(null);
+      notify(`「${link.title}」的友链资料已更新。`);
+      onChange(weight !== item.weight);
+    } finally {
+      setPending(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -79,7 +118,11 @@ function PublishedRow({ item, notify, onExpired, onChange }: AdminActions & {
     setPending(true);
     setError("");
     try {
-      await api(`admin/links/${item.id}/${action}`, { method: editingWeight ? "PATCH" : "POST", data });
+      if (editingWeight) {
+        await api(`${linkPath}/weight`, { method: "PATCH", data });
+      } else {
+        await api(linkPath, { method: "DELETE" });
+      }
       notify(editingWeight ? `「${item.name}」的排序权重已更新。` : `「${item.name}」已下架。`);
       onChange(editingWeight);
     } catch (error) {
@@ -113,6 +156,10 @@ function PublishedRow({ item, notify, onExpired, onChange }: AdminActions & {
         </ul>}
       </div>
       <div className="published-actions">
+        <button type="button" className="button button-secondary button-small" disabled={pending}
+          aria-expanded={editing} aria-controls={actionId} onClick={() => selectAction("edit")}>
+          <Pencil size={13} aria-hidden />编辑
+        </button>
         <button type="button" className="button button-secondary button-small published-weight" disabled={pending}
           aria-label={`编辑权重（${item.weight}）`} aria-expanded={editingWeight} aria-controls={actionId}
           onClick={() => selectAction("weight")}>
@@ -122,8 +169,14 @@ function PublishedRow({ item, notify, onExpired, onChange }: AdminActions & {
           aria-label="下架友链" aria-expanded={action === "withdraw"} aria-controls={actionId}
           onClick={() => selectAction("withdraw")}>下架</button>
       </div>
-      <div id={actionId} className="published-action-panel" hidden={!action}>
-        {action && <form key={action} className={editingWeight ? "review-form" : "withdraw-confirm"} onSubmit={submit}>
+      <div id={actionId} className={editing ? "published-action-panel published-editor" : "published-action-panel"} hidden={!action}>
+        {editing && <LinkForm categories={categories ?? item.categories} heading="编辑友链"
+          description="保存后，修改将显示在公开目录。" submitLabel="保存修改" allowWeight
+          initialValues={{ title: item.name, siteurl: item.url, imgurl: item.avatarUrl, desc: item.description,
+            tags: item.categories.map(({ code }) => code), weight: item.weight }}
+          onSubmit={updateLink} onCancel={() => selectAction(null)} formatError={(error) => mutationError(error, onExpired)} />}
+        {(editingWeight || action === "withdraw") && <form key={action}
+          className={editingWeight ? "review-form" : "withdraw-confirm"} onSubmit={submit}>
           {editingWeight
             ? <LinkWeightField defaultValue={item.weight} disabled={pending} required />
             : <p>下架后，「{item.name}」将从公开目录移除。</p>}

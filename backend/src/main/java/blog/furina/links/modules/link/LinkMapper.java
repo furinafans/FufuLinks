@@ -17,6 +17,16 @@ public interface LinkMapper extends BaseMapper<Link> {
             """)
     void recordManualCreation(long linkId, long adminId, String email);
 
+    @Select("SELECT id FROM link WHERE id = #{id} AND status = 'PUBLISHED' FOR UPDATE")
+    Long lockPublished(long id);
+
+    @Update("""
+            UPDATE link SET name = #{link.name}, url = #{link.url}, url_hash = #{link.urlHash},
+                            avatar_url = #{link.avatarUrl}, description = #{link.description}, weight = #{link.weight}
+            WHERE id = #{id} AND status = 'PUBLISHED'
+            """)
+    void updatePublished(long id, Link link);
+
     // 限制在已发布的友链，和下架操作并发时由数据库检查当前状态。
     @Update("UPDATE link SET weight = #{weight} WHERE id = #{id} AND status = 'PUBLISHED'")
     int updateWeight(long id, int weight);

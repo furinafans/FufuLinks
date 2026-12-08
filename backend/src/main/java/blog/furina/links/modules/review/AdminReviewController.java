@@ -10,6 +10,7 @@ import blog.furina.links.modules.link.LinkMapper;
 import blog.furina.links.modules.link.LinkPublicationService;
 import blog.furina.links.modules.link.LinkSubmission;
 import blog.furina.links.modules.review.ai.AiReviewService;
+import blog.furina.links.protocol.FFLink;
 import cn.dev33.satoken.stp.StpUtil;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import jakarta.validation.Valid;
@@ -24,10 +25,12 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -75,9 +78,15 @@ public class AdminReviewController {
 
     @GetMapping("/links")
     public Page<DistributionService.AdminLink> published(
+            @RequestParam(required = false) @Size(max = 2048) String query,
             @RequestParam(required = false) @Positive Long cursor,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return distribution.listForAdmin(cursor, limit);
+        return distribution.listForAdmin(query, cursor, limit);
+    }
+
+    @GetMapping("/links/{id}")
+    public DistributionService.AdminLink publishedLink(@PathVariable @Positive long id) {
+        return distribution.findForAdmin(id);
     }
 
     @PostMapping("/links")
@@ -87,12 +96,25 @@ public class AdminReviewController {
         return new CreatedLink(publication.createManually(request.submission(), weight, StpUtil.getLoginIdAsLong()));
     }
 
+    @PutMapping("/links/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void update(@PathVariable @Positive long id, @Valid @RequestBody UpdateLinkRequest request) {
+        publication.updatePublished(id, request.link(), requireWeight(request.weight()));
+    }
+
     @PatchMapping("/links/{id}/weight")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void updateWeight(@PathVariable @Positive long id, @Valid @RequestBody LinkWeightRequest request) {
         if (links.updateWeight(id, requireWeight(request.weight())) == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "已发布友链不存在");
         }
+    }
+
+    @DeleteMapping("/links/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable @Positive long id) {
+        // 保留原友链 ID 及关联的申请和录入记录，删除操作只变更发布状态。
+        withdraw(id);
     }
 
     @PostMapping("/links/{id}/withdraw")
@@ -128,4 +150,13 @@ public class AdminReviewController {
     }
 
     public record LinkWeightRequest(@NotNull Object weight) {}
+
+    public record UpdateLinkRequest(@Valid FFLink link, Object weight) {
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static UpdateLinkRequest fromJson(Map<String, Object> fields) {
+            var linkFields = new HashMap<>(fields);
+            var weight = linkFields.remove("weight");
+            return new UpdateLinkRequest(FFLink.fromJson(linkFields), weight);
+        }
+    }
 }

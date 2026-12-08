@@ -15,6 +15,9 @@ const adminRoutes: { method: string; path: RegExp }[] = [
   { method: "POST", path: /^ai-settings\/test$/ },
   { method: "GET", path: /^links$/ },
   { method: "POST", path: /^links$/ },
+  { method: "GET", path: /^links\/[1-9]\d*$/ },
+  { method: "PUT", path: /^links\/[1-9]\d*$/ },
+  { method: "DELETE", path: /^links\/[1-9]\d*$/ },
   { method: "PATCH", path: /^links\/[1-9]\d*\/weight$/ },
   { method: "POST", path: /^applications\/[1-9]\d*\/decision$/ },
   { method: "GET", path: /^applications\/[1-9]\d*\/ai-review$/ },
@@ -109,4 +112,4 @@ async function handler(request: NextRequest, context: Context) {
   }
 }
 
-export { handler as GET, handler as POST, handler as PATCH, handler as DELETE };
+export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };

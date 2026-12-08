@@ -19,10 +19,14 @@ public interface DistributionMapper {
                     WHERE lc.link_id = l.id AND c.slug = #{category}
                 )
             </if>
+            <if test="query != null">
+                AND (LOCATE(#{query}, l.name) > 0 OR LOCATE(#{query}, l.url) > 0
+                    OR CAST(l.id AS CHAR) = #{query} OR CONCAT('#', l.id) = #{query})
+            </if>
             ORDER BY l.weight DESC, l.id DESC LIMIT #{limit}
             </script>
             """)
-    List<Row> list(String category, Long cursor, int cursorWeight, int limit);
+    List<Row> list(String category, String query, Long cursor, int cursorWeight, int limit);
 
     // 已下架的条目仍可作为游标，避免下架后无法继续翻页。
     @Select("SELECT weight FROM link WHERE id = #{id}")

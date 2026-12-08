@@ -1,6 +1,7 @@
 package blog.furina.links.modules.category;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -22,6 +23,9 @@ public interface CategoryMapper {
 
     @Insert("INSERT INTO link_category (link_id, category_id) VALUES (#{linkId}, #{categoryId})")
     void assign(long linkId, long categoryId);
+
+    @Delete("DELETE FROM link_category WHERE link_id = #{linkId}")
+    void clearLinkCategories(long linkId);
 
     @Insert("INSERT INTO link_application_category (application_id, category_id) VALUES (#{applicationId}, #{categoryId})")
     void request(long applicationId, long categoryId);

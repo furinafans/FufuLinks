@@ -3,29 +3,30 @@
 import { ChevronDown, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/browser-api";
-import { getHttpUrl, type Category, type LinkSubmission } from "@/lib/contracts";
+import { getHttpUrl, type Category, type FFLink, type LinkSubmission } from "@/lib/contracts";
 
 type LinkFormProps = {
   categories: Category[] | null;
   heading: string;
   description: string;
   submitLabel: string;
-  emailHint: string;
+  emailHint?: string;
   allowWeight?: boolean;
+  initialValues?: FFLink & { weight: number };
   onSubmit: (input: LinkSubmission, weight?: number) => Promise<void>;
   onCancel?: () => void;
   formatError?: (error: unknown) => string;
 };
 
 export function LinkForm({
-  categories, heading, description: intro, submitLabel, emailHint, allowWeight = false, onSubmit, onCancel,
+  categories, heading, description: intro, submitLabel, emailHint, allowWeight = false, initialValues, onSubmit, onCancel,
   formatError = errorMessage,
 }: LinkFormProps) {
   const id = useId();
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(initialValues?.desc ?? "");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +52,7 @@ export function LinkForm({
     }
     setPending(true);
     try {
-      // 权重仅由启用该字段的管理员表单提交，留空沿用 0。
+      // 新增友链时权重可留空，编辑时保留并校验当前权重。
       await onSubmit(input, allowWeight ? Number(form.get("weight")) : undefined);
     } catch (error) {
       setError(formatError(error));
@@ -68,15 +69,18 @@ export function LinkForm({
       </div>
       <div className="field">
         <label htmlFor={`${id}-title`}>站点名称</label>
-        <input id={`${id}-title`} name="title" required maxLength={100} placeholder="例：蓝屿札记" />
+        <input id={`${id}-title`} name="title" required maxLength={100} placeholder="例：蓝屿札记"
+          defaultValue={initialValues?.title} />
       </div>
       <div className="field">
         <label htmlFor={`${id}-siteurl`}>站点地址</label>
-        <input id={`${id}-siteurl`} name="siteurl" required type="url" maxLength={2048} placeholder="https://blog.example.org/" />
+        <input id={`${id}-siteurl`} name="siteurl" required type="url" maxLength={2048}
+          placeholder="https://blog.example.org/" defaultValue={initialValues?.siteurl} />
       </div>
       <div className="field">
         <label htmlFor={`${id}-imgurl`}>头像地址</label>
-        <input id={`${id}-imgurl`} name="imgurl" required type="url" maxLength={2048} placeholder="https://blog.example.org/avatar.png" />
+        <input id={`${id}-imgurl`} name="imgurl" required type="url" maxLength={2048}
+          placeholder="https://blog.example.org/avatar.png" defaultValue={initialValues?.imgurl} />
       </div>
       <fieldset className="tag-picker">
         <legend>标签 <span className="optional">可选，最多 10 个</span></legend>
@@ -100,13 +104,13 @@ export function LinkForm({
           placeholder="用一两句话介绍你的小站" value={description}
           onChange={(event) => setDescription(event.target.value)} />
       </div>
-      <div className="field">
+      {emailHint && <div className="field">
         <label htmlFor={`${id}-email`}>联系邮箱</label>
         <input id={`${id}-email`} name="email" type="email" autoComplete="email" maxLength={254}
           aria-describedby={`${id}-email-hint`} />
         <p id={`${id}-email-hint`} className="optional">{emailHint}</p>
-      </div>
-      {allowWeight && <LinkWeightField defaultValue={0} disabled={pending} />}
+      </div>}
+      {allowWeight && <LinkWeightField defaultValue={initialValues?.weight ?? 0} disabled={pending} required={!!initialValues} />}
       {error && <p className="message error-message" role="alert">{error}</p>}
       <div className="form-actions">
         <button className="button button-primary submit-button" type="submit" disabled={pending}>

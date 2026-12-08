@@ -58,7 +58,7 @@ pnpm dev
 - [友链快照](http://127.0.0.1:3000/snapshot) 可查完整公共库并复制 Firefly 配置。
 - [FFLink API 文档](https://docs.furinafans.com/fufulinks/) 提供 Firefly 接入、接口参数和分页示例。
 - [提交申请](http://127.0.0.1:3000/apply) 会返回申请编号，供人工审核。
-- [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、创建和维护标签、下架友链。
+- [管理台](http://127.0.0.1:3000/admin) 使用后端管理员账户，可审核申请、维护标签、新增和下架友链，也可按站点名称、网址或 ID 查找已发布友链并编辑资料、标签和权重。
 
 运行 `pnpm build` 后，也可用 `pnpm start` 启动构建产物。Next.js 在服务端连接后端，管理员会话使用同站 HttpOnly Cookie。
 
